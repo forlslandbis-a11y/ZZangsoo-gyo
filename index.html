@@ -95,7 +95,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <header>
 <div class="wrap">
 <a class="brand" href="#top" data-name>짱수교</a>
-<nav aria-label="주 메뉴"><a href="#scripture">경전 읽기</a><a href="#board">자유게시판</a><a href="#debate">경전 토론방</a><a href="#attend">출석체크</a><a href="#rhythm">리듬게임</a></nav>
+<nav aria-label="주 메뉴"><a href="#scripture">경전 읽기</a><a href="#board">자유게시판</a><a href="#debate">경전 토론방</a><a href="#attend">출석체크</a><a href="#rhythm">리듬게임</a><a href="#sanctuary">생츄어리</a></nav>
 <div id="auth"></div>
 </div>
 </header>
@@ -162,6 +162,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <h3 class="serif" id="rank-title" style="margin:28px 0 6px">전체 랭킹 TOP 10</h3>
 <ol id="rank" class="note" style="margin:0;padding-left:22px"></ol>
 </div></section>
+
+<section id="sanctuary"><div class="wrap">
+<div class="board-head"><h2 style="margin:0">짱수: 생츄어리</h2><span class="note">준비 중</span></div>
+<p class="lead" style="margin:12px 0 16px">곧 열릴 성역입니다. 지금은 접속만 해도 오늘의 ‘게임 접속’이 체크돼요.</p>
+<button type="button" class="btn" id="sanc-open">접속하기</button>
+</div></section>
 </main>
 
 <footer><div class="wrap"><div class="serif" data-name>짱수교</div><div>© <span data-name>짱수교</span> · 장난입니다. 진짜 아님!</div></div></footer>
@@ -175,6 +181,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <div style="display:flex;justify-content:flex-end;margin-top:18px"><button type="button" class="btn" id="adm-close">닫기</button></div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
+<dialog id="sanc" aria-labelledby="sanc-h" style="max-width:640px">
+<h3 id="sanc-h" class="serif" style="margin:0 0 12px;font-size:22px">짱수: 생츄어리</h3>
+<div id="sanc-screen" style="aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--rule)">🚧 성역을 짓는 중입니다</div>
+<div style="display:flex;justify-content:flex-end;margin-top:18px"><button type="button" class="btn" id="sanc-close">닫기</button></div>
+</dialog>
 <dialog id="noti" aria-labelledby="noti-h">
 <h3 id="noti-h" class="serif" style="margin:0 0 12px;font-size:22px">알림</h3>
 <div id="noti-list"></div>
@@ -279,10 +290,24 @@ const TITLES = [
   {n:60,  e:"🙏", t:"독실 학도"},
   {n:100, e:"👑", t:"짱수의 사도"}
 ];
+/* ALL체크(하루 4개 모두 완료) 누적일 칭호 */
+const ALL_TITLES = [
+  {n:1,   e:"✅", t:"정진 신도"},
+  {n:7,   e:"🕯️", t:"경건 신도"},
+  {n:30,  e:"🕊️", t:"성실의 사도"},
+  {n:100, e:"🌟", t:"완전한 신도"}
+];
+const QUESTS = [["att","출석체크"],["qPost","게시글 쓰기"],["qComment","댓글 달기"],["qGame","생츄어리 접속"]];
+const questDone = (d, k, day) => !!d && (k === "att" ? d.last === day : d.qDay === day && !!d[k]);
+/* 오늘 4개를 다 했으면 ALL 누적을 하루에 한 번만 올립니다 */
+function withAll(d, day){
+  if (d.allLast !== day && QUESTS.every(([k]) => questDone(d, k, day))) return {...d, allLast:day, allTotal:(d.allTotal || 0) + 1};
+  return d;
+}
 const attMap = new Map();   // uid -> {uid, name, last, streak, total, createdAt}
 let attDay = kstDay();
-const titleFor = total => { let r = null; for (const x of TITLES) if (total >= x.n) r = x; return r; };
-const titleOf = uid => { const a = attMap.get(uid), t = a && titleFor(a.total); return t ? t.e + " " + t.t : ""; };
+const titleFor = (total, list = TITLES) => { let r = null; for (const x of list) if (total >= x.n) r = x; return r; };
+const titleOf = uid => { const a = attMap.get(uid); return a ? [titleFor(a.total), titleFor(a.allTotal || 0, ALL_TITLES)].filter(Boolean).map(t => t.e + " " + t.t).join(" · ") : ""; };
 /* 이름 옆에 붙는 칭호 배지. 출석 데이터가 바뀌면 화면 전체를 다시 그리지 않고 글자만 갱신합니다. */
 const nameTag = uid => h("span", {class:"ttl", "data-ttl": uid || "", text: uid ? titleOf(uid) : ""});
 const applyTitles = () => document.querySelectorAll("[data-ttl]").forEach(e => { e.textContent = e.dataset.ttl ? titleOf(e.dataset.ttl) : ""; });
@@ -389,7 +414,7 @@ function renderWrite(){
     wa.append(h("form", {class:"write", async onsubmit(ev){
       ev.preventDefault();
       const ok = await addPost({title:t.value.trim(), body:b.value.trim(), author:session.name, authorId:session.uid, createdAt:Date.now(), notice:nt.checked, pinned:nt.checked}, imgData);
-      if (ok) { t.value = ""; b.value = ""; f.value = ""; nt.checked = false; imgData = null; info.textContent = ""; }
+      if (ok) { markQuest("qPost"); t.value = ""; b.value = ""; f.value = ""; nt.checked = false; imgData = null; info.textContent = ""; }
     }},
       h("div", {}, h("label", {for:"p-title", text:"제목"}), t),
       h("div", {}, h("label", {for:"p-body", text:"내용"}), b),
@@ -477,6 +502,7 @@ async function addComment(id, body){
     const post = posts.find(p => p.id === id);
     if (post && post.authorId && post.authorId !== session.uid) batch.set(F.doc(F.collection(fb.db, "notifications")), {toUid:post.authorId, postId:id, postTitle:post.title, from:session.name, text:body.slice(0, 60), createdAt:Date.now()});
     await batch.commit();
+    markQuest("qComment");
     return true;
   } catch (e) { cmMsg(id, failMsg(e, "댓글을 올리지 못했습니다.")); return false; }
 }
@@ -722,6 +748,9 @@ function renderTitleTable(){
   TITLES.forEach(x => box.append(h("div", {class:"cm"},
     h("span", {class:"ttl", text:x.e + " " + x.t}),
     h("span", {class:"meta", text:"누적 " + x.n + "일 출석"}))));
+  ALL_TITLES.forEach(x => box.append(h("div", {class:"cm"},
+    h("span", {class:"ttl", text:x.e + " " + x.t}),
+    h("span", {class:"meta", text:"ALL체크 누적 " + x.n + "일"}))));
 }
 function renderAttMe(){
   const box = $("att-me"); box.replaceChildren();
@@ -734,9 +763,15 @@ function renderAttMe(){
   if (done) btn.disabled = "true";
   box.append(h("div", {class:"att-card"},
     h("div", {},
-      h("p", {class:"att-stat serif", text: a ? "🔥 연속 " + streak + "일 · 누적 " + total + "일" : "아직 출석 기록이 없습니다."}),
+      h("p", {class:"att-stat serif", text: total ? "🔥 연속 " + streak + "일 · 누적 " + total + "일" : "아직 출석 기록이 없습니다."}),
       h("p", {class:"note att-sub", text: (curT ? "현재 칭호: " + curT.e + " " + curT.t : "첫 출석을 하면 칭호를 받아요") + (nextT ? " · 다음 '" + nextT.e + " " + nextT.t + "'까지 " + (nextT.n - total) + "일" : " · 최고 칭호입니다!")})),
     h("button", btn)));
+  const all = !!a && a.allLast === attDay;
+  box.append(h("div", {class:"att-card", style:"margin-top:10px"},
+    h("div", {},
+      h("p", {class:"att-stat serif", text: all ? "🎉 오늘 ALL체크 완료!" : "오늘의 ALL체크"}),
+      h("p", {class:"note att-sub", text: QUESTS.map(([k, n]) => (questDone(a, k, attDay) ? "✅ " : "⬜ ") + n).join("  ")}),
+      h("p", {class:"note att-sub", text:"ALL체크 누적 " + ((a && a.allTotal) || 0) + "일"}))));
 }
 function renderAttList(){
   const today = [...attMap.values()].filter(a => a.last === attDay).sort((a, b) => a.createdAt - b.createdAt);
@@ -745,7 +780,7 @@ function renderAttList(){
   if (!today.length) { box.append(h("p", {class:"note", style:"padding:12px 0", text:"아직 오늘 출석한 사람이 없습니다. 첫 번째가 되어보세요."})); return; }
   today.forEach((a, i) => box.append(h("div", {class:"cm"},
     nameTag(a.uid), (i + 1) + ". " + a.name,
-    h("span", {class:"meta", style:"margin-left:10px", text:"연속 " + a.streak + "일 · 누적 " + a.total + "일"}))));
+    h("span", {class:"meta", style:"margin-left:10px", text:"연속 " + a.streak + "일 · 누적 " + a.total + "일" + (a.allLast === attDay ? " · ALL ✅" : "")}))));
 }
 async function checkIn(){
   if (!fb || !session) return;
@@ -756,14 +791,43 @@ async function checkIn(){
       if (d && d.last === day) return "오늘은 이미 출석했어요.";
       const old = d ? d.total : 0, total = old + 1;
       const streak = d && d.last === kstDay(-1) ? d.streak + 1 : 1;
-      tx.set(ref, {name:session.name, last:day, streak, total, createdAt:Date.now()});
+      const next = withAll({...(d || {}), name:session.name, last:day, streak, total, createdAt:Date.now()}, day);
+      tx.set(ref, next);
       const before = titleFor(old), after = titleFor(total);
-      return streak + "일 연속 출석! 짱수께서 기뻐하십니다." + (after && after !== before ? " 🎉 새 칭호: " + after.e + " " + after.t : "");
+      return streak + "일 연속 출석! 짱수께서 기뻐하십니다." + (after && after !== before ? " 🎉 새 칭호: " + after.e + " " + after.t : "") + allMsg(d, next);
     });
     $("att-note").textContent = "";
     toast(msg);
   } catch (e) { $("att-note").textContent = failMsg(e, "출석하지 못했습니다."); }
 }
+function allMsg(before, after){
+  const old = (before && before.allTotal) || 0, now = after.allTotal || 0;
+  if (now <= old) return "";
+  const t = titleFor(now, ALL_TITLES);
+  return " 🌟 ALL체크 완료!" + (t !== titleFor(old, ALL_TITLES) ? " 새 칭호: " + t.e + " " + t.t : "");
+}
+/* 게시글·댓글·생츄어리 접속을 오늘 기록에 체크합니다 */
+async function markQuest(key){
+  if (!fb || !session) return;
+  const F = fb.F, day = kstDay(), ref = F.doc(fb.db, "attendance", session.uid);
+  try {
+    const msg = await F.runTransaction(fb.db, async tx => {
+      const s = await tx.get(ref), d = s.exists() ? s.data() : null;
+      if (questDone(d, key, day)) return "";
+      const base = d || {name:session.name, last:"", streak:0, total:0, createdAt:Date.now()};
+      const fresh = base.qDay === day ? base : {...base, qDay:day, qPost:false, qComment:false, qGame:false};
+      const next = withAll({...fresh, [key]:true}, day);
+      tx.set(ref, next);
+      return "✅ " + QUESTS.find(q => q[0] === key)[1] + " 체크!" + allMsg(d, next);
+    });
+    if (msg) toast(msg);
+  } catch (e) { $("att-note").textContent = failMsg(e, "ALL체크를 저장하지 못했습니다."); }
+}
+$("sanc-open").addEventListener("click", () => {
+  $("sanc").showModal();
+  if (session) markQuest("qGame"); else toast("로그인하면 접속이 체크돼요.");
+});
+$("sanc-close").addEventListener("click", () => $("sanc").close());
 /* attendance 컬렉션 전체를 한 번 구독해서 출석 현황·내 기록·칭호를 한꺼번에 처리합니다. */
 function watchAttendance(){
   if (!fb) return;
