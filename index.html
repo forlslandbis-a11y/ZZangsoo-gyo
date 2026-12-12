@@ -26,8 +26,9 @@ nav a:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .btn{display:inline-block;min-height:44px;padding:10px 26px;border:1px solid var(--btnbg);background:var(--btnbg);color:var(--btnfg);cursor:pointer;font-weight:500;border-radius:0}
 .btn.line{background:transparent;color:var(--fg)}
 .btn.line:hover{background:var(--panel)}
+.btn:disabled{opacity:.5;cursor:default}
 .btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#auth{display:flex;align-items:center;gap:14px}
+#auth{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .hero{text-align:center;padding:88px 0 0}
 .hero h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:clamp(38px,7vw,76px);line-height:1.25;letter-spacing:-0.02em;margin:0 0 28px}
 .hero p{max-width:600px;margin:0 auto 36px;font-size:18px;color:var(--muted)}
@@ -71,6 +72,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 form.cm-form{display:flex;gap:8px;margin-top:10px}
 form.cm-form input{flex:1}
 .badge{display:inline-block;border:1px solid var(--accent);color:var(--accent);font-size:12px;padding:0 6px;margin-right:8px}
+.ttl{display:inline-block;border:1px solid var(--accent);color:var(--accent);font-size:12px;line-height:1.6;padding:0 6px;margin-right:6px;vertical-align:middle;white-space:nowrap}
+.ttl:empty{display:none}
 .pimg{max-width:100%;height:auto;display:block;margin:0 0 14px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--btnbg);color:var(--btnfg);padding:12px 18px;max-width:calc(100% - 32px);display:none;z-index:50;cursor:pointer}
 #toast.on{display:block}
@@ -80,6 +83,9 @@ form.cm-form input{flex:1}
 .gbar{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
 .joke{background:var(--panel);border-bottom:1px solid var(--rule);text-align:center;font-size:14px;color:var(--muted);padding:8px 16px}
 .live{color:var(--accent)}
+.att-card{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;padding:20px;margin-top:20px;background:var(--panel);border:1px solid var(--rule)}
+.att-stat{margin:0;font-size:18px}
+.att-sub{margin:4px 0 0}
 footer{margin-top:96px;border-top:1px solid var(--rule);padding:28px 0 40px;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 </style>
@@ -89,7 +95,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <header>
 <div class="wrap">
 <a class="brand" href="#top" data-name>짱수교</a>
-<nav aria-label="주 메뉴"><a href="#scripture">경전 읽기</a><a href="#board">자유게시판</a><a href="#debate">경전 토론방</a><a href="#rhythm">리듬게임</a></nav>
+<nav aria-label="주 메뉴"><a href="#scripture">경전 읽기</a><a href="#board">자유게시판</a><a href="#debate">경전 토론방</a><a href="#attend">출석체크</a><a href="#rhythm">리듬게임</a></nav>
 <div id="auth"></div>
 </div>
 </header>
@@ -131,6 +137,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <div id="debate-form"></div>
 </div></section>
 
+<section id="attend"><div class="wrap">
+<div class="board-head"><h2 style="margin:0">출석체크</h2><span class="note" id="att-note"></span></div>
+<p class="lead" style="margin:12px 0 0">하루 한 번 짱수께 인사드리세요. 출석을 쌓을수록 칭호가 올라가고, 칭호는 글·댓글·랭킹의 이름 옆에 붙습니다. (자정은 한국 시간 기준)</p>
+<div id="att-me"></div>
+<details style="margin-top:20px">
+<summary><span class="serif" style="font-weight:700">칭호 안내</span><span class="meta">누적 출석일 기준</span></summary>
+<div id="att-titles" style="padding-bottom:12px"></div>
+</details>
+<h3 class="serif" id="att-title" style="margin:28px 0 6px">오늘 출석한 신도</h3>
+<div class="dlist" id="att-list"></div>
+</div></section>
+
 <section id="rhythm"><div class="wrap">
 <div class="board-head"><h2 style="margin:0">제사 리듬게임</h2><span class="note">D · F · J · K 키 또는 화면 터치 · ESC로 중단</span></div>
 <p class="lead" style="margin:12px 0 0">박자에 맞춰 짱수께 빵, 딸기, 우유, 딸기우유를 바치세요. (소리가 나요)</p>
@@ -139,7 +157,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 <option>EASY</option><option>MILD</option><option selected>MIDDLE</option><option>HARD</option><option>SEVERE</option><option>VERY SEVERE</option></select>
 <button class="btn" id="game-start">게임 시작</button>
 <button class="btn line" id="game-stop" disabled>중단</button><span id="game-result" class="note"></span></div>
-<h3 class="serif" id="rank-title" style="margin:28px 0 6px">랭킹 TOP 10</h3>
+<h3 class="serif" id="drank-title" style="margin:28px 0 6px">오늘의 랭킹 TOP 10</h3>
+<ol id="drank" class="note" style="margin:0;padding-left:22px"></ol>
+<h3 class="serif" id="rank-title" style="margin:28px 0 6px">전체 랭킹 TOP 10</h3>
 <ol id="rank" class="note" style="margin:0;padding-left:22px"></ol>
 </div></section>
 </main>
@@ -240,6 +260,26 @@ function h(tag, attrs, ...kids){
 }
 const $ = id => document.getElementById(id);
 
+/* ---------- 날짜 · 칭호 (출석 누적일 기준) ---------- */
+/* KST 기준 날짜 문자열 (off: 일 단위 오프셋, -1이면 어제) */
+const kstDay = (off = 0) => new Date(Date.now() + 9 * 36e5 + off * 864e5).toISOString().slice(0, 10);
+const TITLES = [
+  {n:1,   e:"🥚", t:"갓 깨어난 신도"},
+  {n:3,   e:"🍞", t:"빵 신도"},
+  {n:7,   e:"🍓", t:"딸기 신도"},
+  {n:14,  e:"🥛", t:"우유 신도"},
+  {n:30,  e:"🧃", t:"딸기우유 신도"},
+  {n:60,  e:"🍝", t:"스파게티 학도"},
+  {n:100, e:"👑", t:"짱수의 사도"}
+];
+const attMap = new Map();   // uid -> {uid, name, last, streak, total, createdAt}
+let attDay = kstDay();
+const titleFor = total => { let r = null; for (const x of TITLES) if (total >= x.n) r = x; return r; };
+const titleOf = uid => { const a = attMap.get(uid), t = a && titleFor(a.total); return t ? t.e + " " + t.t : ""; };
+/* 이름 옆에 붙는 칭호 배지. 출석 데이터가 바뀌면 화면 전체를 다시 그리지 않고 글자만 갱신합니다. */
+const nameTag = uid => h("span", {class:"ttl", "data-ttl": uid || "", text: uid ? titleOf(uid) : ""});
+const applyTitles = () => document.querySelectorAll("[data-ttl]").forEach(e => { e.textContent = e.dataset.ttl ? titleOf(e.dataset.ttl) : ""; });
+
 document.title = ORDER_NAME + " (장난)";
 document.querySelectorAll("[data-name]").forEach(e => { e.textContent = ORDER_NAME; });
 
@@ -261,7 +301,7 @@ const authErr = e => AUTH_MSG[e && e.code] || "처리하지 못했습니다. 잠
 function renderAuth(){
   const box = $("auth"); box.replaceChildren();
   if (session) {
-    box.append(h("span", {text: session.name + "님" + (isOwner() ? " (소유자)" : isAdmin() ? " (관리자)" : "")}),
+    box.append(h("span", {}, nameTag(session.uid), session.name + "님" + (isOwner() ? " (소유자)" : isAdmin() ? " (관리자)" : "")),
       isOwner() ? h("button", {class:"btn line", text:"👑 관리자 관리", onclick(){ openAdm(); }}) : "",
       h("button", {class:"btn line", text:"🔔" + (notis.length ? " " + notis.length : ""), "aria-label":"알림", onclick(){ openNoti(); }}),
       h("button", {class:"btn line", text:"로그아웃", onclick(){ if (fb) fb.Au.signOut(fb.auth); }}));
@@ -288,7 +328,7 @@ $("signup-btn").addEventListener("click", async () => {
     await fb.Au.createUserWithEmailAndPassword(fb.auth, toEmail(id), pw);
     await fb.Au.updateProfile(fb.auth.currentUser, { displayName: nick });
     session = mkSession(fb.auth.currentUser.uid, nick, toEmail(id)); watchNotis();
-    renderAuth(); renderBoard(); resetLogin(); $("login").close();
+    renderAuth(); renderBoard(); renderAttMe(); resetLogin(); $("login").close();
   } catch (e) { $("login-err").textContent = authErr(e); }
 });
 
@@ -357,7 +397,7 @@ function renderWrite(){
 /* ---------- 댓글 (posts/{글ID}/comments 하위 컬렉션) ---------- */
 const cmCache = {}, cmUnsub = {}, cmErr = {}, drafts = {};
 const failMsg = (e, fallback) => (e && e.code === "permission-denied")
-  ? "권한이 없습니다. Firestore 규칙이 댓글(하위 컬렉션)을 허용하는지 확인해 주세요."
+  ? "권한이 없습니다. Firestore 규칙이 해당 컬렉션을 허용하는지 확인해 주세요."
   : fallback + (e && e.code ? " (" + e.code + ")" : "");
 const cmBox = id => document.querySelector('[data-cm="' + id + '"]');
 const cmMsg = (id, text) => { const m = document.querySelector('[data-cmmsg="' + id + '"]'); if (m) m.textContent = text || ""; };
@@ -389,7 +429,7 @@ function renderCommentList(id){
     if (!list.length) box.append(h("p", {class:"note", text:"첫 댓글을 남겨보세요."}));
     list.forEach(c => {
       const row = h("div", {class:"cm"},
-        h("div", {class:"meta", text:c.author + " · " + fmt(c.createdAt)}),
+        h("div", {class:"meta"}, nameTag(c.authorId), c.author + " · " + fmt(c.createdAt)),
         h("div", {class:"body", style:"padding:2px 0 0", text:c.body}));
       if (session && (session.uid === c.authorId || isAdmin())) row.append(h("button", {class:"del", text:"삭제", onclick(){ removeComment(id, c.id); }}));
       box.append(row);
@@ -451,7 +491,7 @@ function renderPosts(){
     const n = Math.max(0, p.commentCount || 0);
     const badge = p.notice ? h("span", {class:"badge", text:"공지"}) : p.pinned ? h("span", {class:"badge", text:"📌 고정"}) : "";
     const d = h("details", {},
-      h("summary", {}, h("span", {class:"pt"}, badge, p.title), h("span", {class:"meta", text:p.author + " · " + fmt(p.createdAt) + (n ? " · 댓글 " + n : "")})),
+      h("summary", {}, h("span", {class:"pt"}, badge, p.title), h("span", {class:"meta"}, nameTag(p.authorId), p.author + " · " + fmt(p.createdAt) + (n ? " · 댓글 " + n : ""))),
       h("p", {class:"body", text:p.body}),
       p.hasImage ? h("div", {"data-img":p.id}) : "",
       h("div", {class:"comments"}, h("h4", {text:"댓글"}), h("div", {"data-cm":p.id}), commentForm(p.id)));
@@ -628,7 +668,7 @@ function renderDebateList(){
   const box = $("debate-list"); box.replaceChildren();
   if (!dMsgs.length) { box.append(h("p", {class:"note", style:"padding:12px 0", text:"아직 의견이 없습니다. 첫 의견을 남겨보세요."})); return; }
   dMsgs.forEach(m => {
-    const row = h("div", {class:"cm"}, h("div", {class:"meta", text:m.author + " · " + fmt(m.createdAt)}), h("div", {class:"body", style:"padding:2px 0 0", text:m.body}));
+    const row = h("div", {class:"cm"}, h("div", {class:"meta"}, nameTag(m.authorId), m.author + " · " + fmt(m.createdAt)), h("div", {class:"body", style:"padding:2px 0 0", text:m.body}));
     if (session && (session.uid === m.authorId || isAdmin())) row.append(h("button", {class:"del", text:"삭제", onclick(){ if (fb) fb.F.deleteDoc(fb.F.doc(fb.db, "debate", m.id)).catch(() => {}); }}));
     box.append(row);
   });
@@ -669,6 +709,66 @@ function initDebate(){
   watchDebate();
 }
 
+/* ---------- 출석체크 (attendance/{uid}) · 칭호 ---------- */
+function renderTitleTable(){
+  const box = $("att-titles"); box.replaceChildren();
+  TITLES.forEach(x => box.append(h("div", {class:"cm"},
+    h("span", {class:"ttl", text:x.e + " " + x.t}),
+    h("span", {class:"meta", text:"누적 " + x.n + "일 출석"}))));
+}
+function renderAttMe(){
+  const box = $("att-me"); box.replaceChildren();
+  if (!session || !fb) { box.append(h("p", {class:"note", style:"margin:20px 0 0", text:"출석체크는 로그인 후에 할 수 있습니다."})); return; }
+  const a = attMap.get(session.uid), total = a ? a.total : 0;
+  const done = !!a && a.last === attDay;
+  const streak = a && (a.last === attDay || a.last === kstDay(-1)) ? a.streak : 0;
+  const curT = titleFor(total), nextT = TITLES.find(x => x.n > total);
+  const btn = {class:"btn", text: done ? "오늘 출석 완료 ✓" : "출석하기", onclick: checkIn};
+  if (done) btn.disabled = "true";
+  box.append(h("div", {class:"att-card"},
+    h("div", {},
+      h("p", {class:"att-stat serif", text: a ? "🔥 연속 " + streak + "일 · 누적 " + total + "일" : "아직 출석 기록이 없습니다."}),
+      h("p", {class:"note att-sub", text: (curT ? "현재 칭호: " + curT.e + " " + curT.t : "첫 출석을 하면 칭호를 받아요") + (nextT ? " · 다음 '" + nextT.e + " " + nextT.t + "'까지 " + (nextT.n - total) + "일" : " · 최고 칭호입니다!")})),
+    h("button", btn)));
+}
+function renderAttList(){
+  const today = [...attMap.values()].filter(a => a.last === attDay).sort((a, b) => a.createdAt - b.createdAt);
+  $("att-title").textContent = "오늘 출석한 신도 (" + today.length + "명)";
+  const box = $("att-list"); box.replaceChildren();
+  if (!today.length) { box.append(h("p", {class:"note", style:"padding:12px 0", text:"아직 오늘 출석한 사람이 없습니다. 첫 번째가 되어보세요."})); return; }
+  today.forEach((a, i) => box.append(h("div", {class:"cm"},
+    nameTag(a.uid), (i + 1) + ". " + a.name,
+    h("span", {class:"meta", style:"margin-left:10px", text:"연속 " + a.streak + "일 · 누적 " + a.total + "일"}))));
+}
+async function checkIn(){
+  if (!fb || !session) return;
+  const F = fb.F, day = kstDay(), ref = F.doc(fb.db, "attendance", session.uid);
+  try {
+    const msg = await F.runTransaction(fb.db, async tx => {
+      const s = await tx.get(ref), d = s.exists() ? s.data() : null;
+      if (d && d.last === day) return "오늘은 이미 출석했어요.";
+      const old = d ? d.total : 0, total = old + 1;
+      const streak = d && d.last === kstDay(-1) ? d.streak + 1 : 1;
+      tx.set(ref, {name:session.name, last:day, streak, total, createdAt:Date.now()});
+      const before = titleFor(old), after = titleFor(total);
+      return streak + "일 연속 출석! 짱수께서 기뻐하십니다." + (after && after !== before ? " 🎉 새 칭호: " + after.e + " " + after.t : "");
+    });
+    $("att-note").textContent = "";
+    toast(msg);
+  } catch (e) { $("att-note").textContent = failMsg(e, "출석하지 못했습니다."); }
+}
+/* attendance 컬렉션 전체를 한 번 구독해서 출석 현황·내 기록·칭호를 한꺼번에 처리합니다. */
+function watchAttendance(){
+  if (!fb) return;
+  const F = fb.F;
+  F.onSnapshot(F.collection(fb.db, "attendance"), snap => {
+    attMap.clear();
+    snap.docs.forEach(d => attMap.set(d.id, {uid:d.id, ...d.data()}));
+    $("att-note").textContent = "";
+    renderAttMe(); renderAttList(); applyTitles();
+  }, e => { $("att-note").textContent = failMsg(e, "출석 정보를 불러오지 못했습니다."); });
+}
+
 /* ---------- 제사 리듬게임 ---------- */
 const HITY = 470;
 /* bpm: 속도 · step: 노트 간격(박) · off: 반박자 노트 확률 · chord: N박마다 동시치기(0이면 없음) · fall: 낙하 시간(초) · perf/good: 판정 범위(초) */
@@ -684,6 +784,7 @@ let LVN = "MIDDLE", LV = LEVELS[LVN];
 const LANES = [{k:"KeyD", e:"🍞", n:"빵", f:523.25}, {k:"KeyF", e:"🍓", n:"딸기", f:587.33}, {k:"KeyJ", e:"🥛", n:"우유", f:659.25}, {k:"KeyK", e:"🧃", n:"딸기우유", f:783.99}];
 const G = {running:false, notes:[], t0:0, score:0, combo:0, maxCombo:0, counts:{perfect:0, good:0, miss:0}, flash:"", flashT:0};
 let ac = null, sched = null, ranks = [], rankUnsub = null;
+let dranks = [], drankUnsub = null, rankDay = kstDay();
 
 function makeChart(){
   const S = 60 / LV.bpm;
@@ -771,26 +872,54 @@ function draw(now){
   cx.textAlign = "right"; cx.fillText(G.combo > 1 ? G.combo + " 콤보" : "", W - 12, 24);
   if (G.flash && now - G.flashT < 0.5) { cx.textAlign = "center"; cx.font = "bold 28px sans-serif"; cx.fillStyle = cssv("--accent") || "#a33"; cx.fillText(G.flash, W / 2, 280); }
 }
+
+/* 랭킹: 문서 ID 끝부분이 uid라서, 칭호를 붙일 때 거기서 uid를 꺼냅니다. */
+const uidFromId = id => id.split("_").pop();
+function rankRow(r){ return h("li", {}, nameTag(r.uid), r.name + " — " + r.score + "점 (최대 " + r.maxCombo + "콤보)"); }
 function watchRank(){
   if (rankUnsub) { rankUnsub(); rankUnsub = null; }
-  ranks = []; renderRank(); $("rank-title").textContent = "랭킹 TOP 10 (" + LVN + ")";
+  ranks = []; renderRank(); $("rank-title").textContent = "전체 랭킹 TOP 10 (" + LVN + ")";
   if (!fb) return;
   const F = fb.F;
   rankUnsub = F.onSnapshot(F.query(F.collection(fb.db, "scores"), F.where("level", "==", LVN)), snap => {
-    ranks = snap.docs.map(d => d.data()).sort((a, b) => b.score - a.score).slice(0, 10); renderRank();
+    ranks = snap.docs.map(d => ({...d.data(), uid:uidFromId(d.id)})).sort((a, b) => b.score - a.score).slice(0, 10); renderRank();
   }, () => {});
 }
 function renderRank(){
   const ol = $("rank"); ol.replaceChildren();
   if (!ranks.length) { ol.append(h("li", {text:"아직 기록이 없습니다."})); return; }
-  ranks.forEach(r => ol.append(h("li", {text:r.name + " — " + r.score + "점 (최대 " + r.maxCombo + "콤보)"})));
+  ranks.forEach(r => ol.append(rankRow(r)));
+}
+function watchDaily(){
+  if (drankUnsub) { drankUnsub(); drankUnsub = null; }
+  dranks = []; rankDay = kstDay(); renderDaily();
+  $("drank-title").textContent = "오늘의 랭킹 TOP 10 (" + LVN + " · " + rankDay + ")";
+  if (!fb) return;
+  const F = fb.F;
+  drankUnsub = F.onSnapshot(F.query(F.collection(fb.db, "dailyScores"), F.where("day", "==", rankDay), F.where("level", "==", LVN)), snap => {
+    dranks = snap.docs.map(d => ({...d.data(), uid:d.data().uid || uidFromId(d.id)})).sort((a, b) => b.score - a.score).slice(0, 10); renderDaily();
+  }, () => {});
+}
+function renderDaily(){
+  const ol = $("drank"); ol.replaceChildren();
+  if (!dranks.length) { ol.append(h("li", {text:"오늘은 아직 기록이 없습니다. 첫 기록의 주인공이 되어보세요."})); return; }
+  dranks.forEach(r => ol.append(rankRow(r)));
 }
 async function submitScore(){
   if (!fb || !session) return "로그인하면 점수가 랭킹에 올라갑니다.";
+  const F = fb.F, day = kstDay(), out = [];
   try {
-    const ref = fb.F.doc(fb.db, "scores", LVN + "_" + session.uid), old = await fb.F.getDoc(ref);
-    if (!old.exists() || old.data().score < G.score) { await fb.F.setDoc(ref, {level:LVN, name:session.name, score:G.score, maxCombo:G.maxCombo, createdAt:Date.now()}); return "랭킹에 등록했어요!"; }
-    return "최고 기록을 넘지 못해 랭킹은 그대로예요.";
+    const dref = F.doc(fb.db, "dailyScores", day + "_" + LVN + "_" + session.uid), dold = await F.getDoc(dref);
+    if (!dold.exists() || dold.data().score < G.score) {
+      await F.setDoc(dref, {day, level:LVN, uid:session.uid, name:session.name, score:G.score, maxCombo:G.maxCombo, createdAt:Date.now()});
+      out.push("오늘의 랭킹에 등록했어요!");
+    } else out.push("오늘 최고 기록은 넘지 못했어요.");
+    const ref = F.doc(fb.db, "scores", LVN + "_" + session.uid), old = await F.getDoc(ref);
+    if (!old.exists() || old.data().score < G.score) {
+      await F.setDoc(ref, {level:LVN, name:session.name, score:G.score, maxCombo:G.maxCombo, createdAt:Date.now()});
+      out.push("전체 랭킹에도 등록!");
+    }
+    return out.join(" ");
   } catch (e) { return failMsg(e, "점수를 올리지 못했습니다."); }
 }
 async function endGame(){
@@ -835,14 +964,21 @@ function initGame(){
   cv.addEventListener("pointerdown", ev => { const r = cv.getBoundingClientRect(); press(Math.min(3, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * 4)))); });
   $("game-level").addEventListener("change", () => {
     LVN = $("game-level").value; LV = LEVELS[LVN]; $("game-result").textContent = LVN === "VERY SEVERE" ? "⚠ 사람이 할 게 아닙니다. 책임 안 짐." : "";
-    gameReset(); draw(-1); watchRank();
+    gameReset(); draw(-1); watchRank(); watchDaily();
   });
-  gameReset(); draw(-1); watchRank();
+  gameReset(); draw(-1); watchRank(); watchDaily();
 }
 
 /* 화면은 먼저 그리고, Firebase는 그다음에 연결합니다 */
 renderAuth(); renderChapter(); renderBoard();
 initDebate(); initGame();
+renderTitleTable(); renderAttMe(); renderAttList();
+/* 자정(한국 시간)이 지나면 새로고침 없이 출석·오늘의 랭킹이 새 날로 넘어갑니다 */
+setInterval(() => {
+  const d = kstDay();
+  if (d !== attDay) { attDay = d; renderAttMe(); renderAttList(); }
+  if (d !== rankDay) watchDaily();
+}, 30000);
 askNotifyPermission();
 ["pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => window.addEventListener(ev, askNotifyPermission, {once:true}));
 
@@ -855,6 +991,7 @@ async function initFirebase(){
     fb = { auth: Au.getAuth(app), db: F.getFirestore(app), Au, F };
     fbState = "ready";
     watchDebate();
+    watchAttendance();
     F.onSnapshot(F.collection(fb.db, "admins"), snap => {
       const before = isAdmin();
       adminIds = new Set(snap.docs.map(d => d.id));
@@ -863,9 +1000,9 @@ async function initFirebase(){
     }, () => {});
     Au.onAuthStateChanged(fb.auth, user => {
       session = user ? mkSession(user.uid, user.displayName || user.email.split("@")[0], user.email) : null;
-      watchNotis(); renderAuth(); renderBoard(); renderDebateForm();
+      watchNotis(); renderAuth(); renderBoard(); renderDebateForm(); renderAttMe();
     });
-    watchRank();
+    watchRank(); watchDaily();
     const timer = setTimeout(() => { if (!live) setNote("연결이 늦어지고 있어요…"); }, 10000);
     F.onSnapshot(F.query(F.collection(fb.db, "posts"), F.orderBy("createdAt", "desc"), F.limit(100)), snap => {
       live = !snap.metadata.fromCache;
