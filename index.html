@@ -285,10 +285,12 @@ function withAll(d, day){
 const attMap = new Map();   // uid -> {uid, name, last, streak, total, createdAt}
 let attDay = kstDay();
 const titleFor = (total, list = TITLES) => { let r = null; for (const x of list) if (total >= x.n) r = x; return r; };
-const titleOf = uid => { const a = attMap.get(uid); return a ? [titleFor(a.total), titleFor(a.allTotal || 0, ALL_TITLES)].filter(Boolean).map(t => t.e + " " + t.t).join(" · ") : ""; };
+/* 닉네임으로 고정되는 칭호: 정확히 "이수" → 신, "이다솜"이 들어가면 → 교주 (출석 칭호보다 우선) */
+const specialTitle = name => { const n = String(name || "").trim(); return n === "이수" ? "🌟 신" : n.includes("이다솜") ? "🔱 교주" : ""; };
+const titleOf = (uid, name) => { const sp = specialTitle(name || (attMap.get(uid) || {}).name); if (sp) return sp; const a = attMap.get(uid); return a ? [titleFor(a.total), titleFor(a.allTotal || 0, ALL_TITLES)].filter(Boolean).map(t => t.e + " " + t.t).join(" · ") : ""; };
 /* 이름 옆에 붙는 칭호 배지. 출석 데이터가 바뀌면 화면 전체를 다시 그리지 않고 글자만 갱신합니다. */
-const nameTag = uid => h("span", {class:"ttl", "data-ttl": uid || "", text: uid ? titleOf(uid) : ""});
-const applyTitles = () => document.querySelectorAll("[data-ttl]").forEach(e => { e.textContent = e.dataset.ttl ? titleOf(e.dataset.ttl) : ""; });
+const nameTag = (uid, name) => h("span", {class:"ttl", "data-ttl": uid || "", "data-nm": name || "", text: uid ? titleOf(uid, name) : ""});
+const applyTitles = () => document.querySelectorAll("[data-ttl]").forEach(e => { e.textContent = e.dataset.ttl ? titleOf(e.dataset.ttl, e.dataset.nm) : ""; });
 
 document.title = ORDER_NAME + " (장난)";
 document.querySelectorAll("[data-name]").forEach(e => { e.textContent = ORDER_NAME; });
@@ -311,7 +313,7 @@ const authErr = e => AUTH_MSG[e && e.code] || "처리하지 못했습니다. 잠
 function renderAuth(){
   const box = $("auth"); box.replaceChildren();
   if (session) {
-    box.append(h("span", {}, nameTag(session.uid), session.name + "님" + (isOwner() ? " (소유자)" : "")),
+    box.append(h("span", {}, nameTag(session.uid, session.name), session.name + "님" + (isOwner() ? " (소유자)" : "")),
       h("button", {class:"btn line", text:"로그아웃", onclick(){ if (fb) fb.Au.signOut(fb.auth); }}));
   } else {
     box.append(h("button", {class:"btn line", text:"로그인", onclick(){ $("login").showModal(); $("nick").focus(); }}));
@@ -486,7 +488,7 @@ function renderApplyList(){
   const fld = (t, v) => h("div", {style:"margin:0 0 14px"}, h("div", {class:"meta", style:"font-weight:500", text:t}), h("p", {class:"body", style:"padding:2px 0 0", text:v}));
   apps.forEach(a => {
     const d = h("details", {},
-      h("summary", {}, h("span", {class:"pt"}, h("span", {class:"badge", text:a.grade}), a.charName), h("span", {class:"meta"}, nameTag(a.authorId), a.author + " · " + fmt(a.createdAt))),
+      h("summary", {}, h("span", {class:"pt"}, h("span", {class:"badge", text:a.grade}), a.charName), h("span", {class:"meta"}, nameTag(a.authorId, a.author), a.author + " · " + fmt(a.createdAt))),
       h("div", {style:"padding:4px 0 8px"},
         fld("1. 캐릭터 이름", a.charName), fld("2. 캐릭터 등급", a.grade), fld("3. 캐릭터 소개", a.intro),
         fld("4. 캐릭터가 가졌으면 하는 일반특성", a.general), fld("5. 캐릭터가 가졌으면 하는 전투특성", a.combat),
@@ -541,7 +543,7 @@ function renderAttMe(){
   box.append(h("div", {class:"att-card"},
     h("div", {},
       h("p", {class:"att-stat serif", text: total ? "🔥 연속 " + streak + "일 · 누적 " + total + "일" : "아직 출석 기록이 없습니다."}),
-      h("p", {class:"note att-sub", text: (curT ? "현재 칭호: " + curT.e + " " + curT.t : "첫 출석을 하면 칭호를 받아요") + (nextT ? " · 다음 '" + nextT.e + " " + nextT.t + "'까지 " + (nextT.n - total) + "일" : " · 최고 칭호입니다!")})),
+      h("p", {class:"note att-sub", text: (specialTitle(session.name) ? "고정 칭호: " + specialTitle(session.name) + " · 출석 칭호: " + (curT ? curT.e + " " + curT.t : "없음") : curT ? "현재 칭호: " + curT.e + " " + curT.t : "첫 출석을 하면 칭호를 받아요") + (nextT ? " · 다음 '" + nextT.e + " " + nextT.t + "'까지 " + (nextT.n - total) + "일" : " · 최고 칭호입니다!")})),
     h("button", btn)));
   const all = !!a && a.allLast === attDay;
   box.append(h("div", {class:"att-card", style:"margin-top:10px"},
@@ -556,7 +558,7 @@ function renderAttList(){
   const box = $("att-list"); box.replaceChildren();
   if (!today.length) { box.append(h("p", {class:"note", style:"padding:12px 0", text:"아직 오늘 출석한 사람이 없습니다. 첫 번째가 되어보세요."})); return; }
   today.forEach((a, i) => box.append(h("div", {class:"cm"},
-    nameTag(a.uid), (i + 1) + ". " + a.name,
+    nameTag(a.uid, a.name), (i + 1) + ". " + a.name,
     h("span", {class:"meta", style:"margin-left:10px", text:"연속 " + a.streak + "일 · 누적 " + a.total + "일" + (a.allLast === attDay ? " · ALL ✅" : "")}))));
 }
 async function checkIn(){
@@ -723,7 +725,7 @@ function draw(now){
 
 /* 랭킹: 문서 ID 끝부분이 uid라서, 칭호를 붙일 때 거기서 uid를 꺼냅니다. */
 const uidFromId = id => id.split("_").pop();
-function rankRow(r){ return h("li", {}, nameTag(r.uid), r.name + " — " + r.score + "점 (최대 " + r.maxCombo + "콤보)"); }
+function rankRow(r){ return h("li", {}, nameTag(r.uid, r.name), r.name + " — " + r.score + "점 (최대 " + r.maxCombo + "콤보)"); }
 function watchRank(){
   if (rankUnsub) { rankUnsub(); rankUnsub = null; }
   ranks = []; renderRank(); $("rank-title").textContent = "전체 랭킹 TOP 10 (" + LVN + ")";
