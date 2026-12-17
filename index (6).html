@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>짱수교</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;700;900&amp;family=Noto+Sans+KR:wght@400;500&amp;display=swap">
+<style>
+:root{--bg:#FBFAF7;--fg:#3F392E;--muted:#5E574A;--rule:#D6D3CD;--accent:#6B2D2D;--btnbg:#3F392E;--btnfg:#FBFAF7;--panel:#F1EFE9;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B1915;--fg:#ECE7DB;--muted:#B9B2A3;--rule:#4A453B;--accent:#E2A9A2;--btnbg:#ECE7DB;--btnfg:#1B1915;--panel:#25221D}}
+:root[data-theme="dark"]{--bg:#1B1915;--fg:#ECE7DB;--muted:#B9B2A3;--rule:#4A453B;--accent:#E2A9A2;--btnbg:#ECE7DB;--btnfg:#1B1915;--panel:#25221D}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Pretendard,'Noto Sans KR',sans-serif;line-height:1.7;font-size:16px}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;color:inherit}
+.serif{font-family:'Noto Serif KR',serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 28px}
+header{border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:center;justify-content:space-between;padding-top:16px;padding-bottom:16px}
+.brand{font-family:'Noto Serif KR',serif;font-size:24px;font-weight:700}
+nav{display:flex;gap:6px 28px;flex-wrap:wrap}
+nav a{padding:10px 0;font-weight:500;border-bottom:1px solid transparent}
+nav a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.btn{display:inline-block;min-height:44px;padding:10px 26px;border:1px solid var(--btnbg);background:var(--btnbg);color:var(--btnfg);cursor:pointer;font-weight:500;border-radius:0}
+.btn.line{background:transparent;color:var(--fg)}
+.btn.line:hover{background:var(--panel)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#auth{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hero{text-align:center;padding:88px 0 0}
+.hero h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:clamp(38px,7vw,76px);line-height:1.25;letter-spacing:-0.02em;margin:0 0 28px}
+.hero p{max-width:600px;margin:0 auto 36px;font-size:18px;color:var(--muted)}
+.hero .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:64px}
+.arch{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
+.arch *{fill:none;stroke:var(--accent);stroke-width:1.5}
+section{padding:96px 0 0}
+h2{font-family:'Noto Serif KR',serif;font-size:34px;font-weight:700;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 32px}
+.reader{display:flex;flex-wrap:wrap;gap:40px 64px;border-top:1px solid var(--fg);padding-top:32px}
+.toc{flex:1 1 200px;display:flex;flex-direction:column}
+.toc button{text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:14px 0;cursor:pointer;min-height:44px}
+.toc button:hover{color:var(--accent)}
+.toc button[aria-current="true"]{font-weight:700;color:var(--accent)}
+.pane{flex:3 1 420px;max-width:720px}
+.pane h3{font-family:'Noto Serif KR',serif;font-size:26px;margin:0 0 20px}
+.verse{font-family:'Noto Serif KR',serif;line-height:2;margin:0 0 20px}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:20px;color:var(--muted);font-size:14px}
+.tools button{min-width:44px;min-height:44px;background:none;border:1px solid var(--rule);cursor:pointer}
+.tools button:hover{background:var(--panel)}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:32px;border-top:1px solid var(--rule);padding-top:20px}
+.board-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--fg);padding-bottom:10px}
+.note{font-size:14px;color:var(--muted)}
+form.write{display:grid;gap:12px;margin:24px 0;padding:20px;background:var(--panel);border:1px solid var(--rule)}
+label{font-size:14px;font-weight:500;display:block;margin-bottom:4px}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--muted);background:var(--bg);border-radius:0}
+textarea{min-height:110px;resize:vertical}
+details{border-bottom:1px solid var(--rule)}
+summary{list-style:none;cursor:pointer;padding:16px 0;display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary:hover .pt{color:var(--accent);text-decoration:underline}
+.meta{color:var(--muted);font-size:14px}
+.body{white-space:pre-wrap;padding:0 0 18px;margin:0}
+.del{background:none;border:0;color:var(--accent);cursor:pointer;text-decoration:underline;padding:8px 0;min-height:44px}
+dialog{border:1px solid var(--fg);background:var(--bg);color:var(--fg);padding:28px;max-width:380px;width:calc(100% - 32px);border-radius:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.comments{border-top:1px dashed var(--rule);padding:14px 0 8px}
+.comments h4{margin:0 0 6px;font-size:15px;font-weight:700}
+.cm{padding:8px 0;border-bottom:1px solid var(--rule)}
+.cm:last-child{border-bottom:0}
+form.cm-form{display:flex;gap:8px;margin-top:10px}
+form.cm-form input{flex:1}
+.badge{display:inline-block;border:1px solid var(--accent);color:var(--accent);font-size:12px;padding:0 6px;margin-right:8px}
+.ttl{display:inline-block;border:1px solid var(--accent);color:var(--accent);font-size:12px;line-height:1.6;padding:0 6px;margin-right:6px;vertical-align:middle;white-space:nowrap}
+.ttl:empty{display:none}
+.pimg{max-width:100%;height:auto;display:block;margin:0 0 14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--btnbg);color:var(--btnfg);padding:12px 18px;max-width:calc(100% - 32px);display:none;z-index:50;cursor:pointer}
+#toast.on{display:block}
+.dlist{max-height:380px;overflow:auto;border-top:1px solid var(--rule);margin:14px 0}
+.vq{border-left:3px solid var(--accent);padding:6px 14px;margin:14px 0;color:var(--muted);font-family:'Noto Serif KR',serif}
+#game{display:block;width:100%;max-width:400px;height:auto;margin:14px auto;border:1px solid var(--rule);touch-action:none;user-select:none}
+.gbar{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
+.joke{background:var(--panel);border-bottom:1px solid var(--rule);text-align:center;font-size:14px;color:var(--muted);padding:8px 16px}
+.live{color:var(--accent)}
+.att-card{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;padding:20px;margin-top:20px;background:var(--panel);border:1px solid var(--rule)}
+.att-stat{margin:0;font-size:18px}
+.att-sub{margin:4px 0 0}
+footer{margin-top:96px;border-top:1px solid var(--rule);padding:28px 0 40px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="joke" role="note">⚠ 장난으로 만든 가상의 종교(패러디) 페이지입니다. 실제 종교·단체와 아무 관련이 없습니다.</div>
+<header>
+<div class="wrap">
+<a class="brand" href="#top" data-name>짱수교</a>
+<nav aria-label="주 메뉴"><a href="#scripture">경전 읽기</a><a href="#attend">출석체크</a><a href="#rhythm">리듬게임</a><a href="#sanctuary">생츄어리</a><a href="#apply">생츄어리 신청</a></nav>
+<div id="auth"></div>
+</div>
+</header>
+
+<main id="top">
+<div class="wrap hero">
+<h1>이수는 짱수이며,<br>그의 신도는 위대하다</h1>
+<p><span data-name>짱수교</span>의 경전을 읽고, 같은 길을 걷는 이들과 함께하는 공간입니다.</p>
+<div class="cta"><a class="btn" href="#scripture">경전 읽기</a><a class="btn line" href="#apply">생츄어리 신청</a></div>
+<svg class="arch" viewBox="0 0 340 420" aria-hidden="true"><path d="M8 420V178a162 162 0 0 1 324 0V420"/><path d="M48 420V184a122 122 0 0 1 244 0V420"/><circle cx="170" cy="250" r="34"/><path d="M170 216v68M136 250h68"/></svg>
+</div>
+
+<section id="scripture"><div class="wrap">
+<h2>경전 읽기</h2>
+<p class="lead">교리 요강을 장별로 읽을 수 있습니다.</p>
+<div class="reader">
+<div class="toc" id="toc" role="navigation" aria-label="장 목록"></div>
+<div class="pane">
+<div class="tools"><span>글자 크기</span><button id="fs-" aria-label="글자 작게">가−</button><button id="fs+" aria-label="글자 크게">가+</button></div>
+<h3 id="ch-title"></h3>
+<div id="ch-body"></div>
+<div class="pager"><button class="btn line" id="prev">이전 장</button><button class="btn line" id="next">다음 장</button></div>
+</div>
+</div>
+</div></section>
+
+<section id="attend"><div class="wrap">
+<div class="board-head"><h2 style="margin:0">출석체크</h2><span class="note" id="att-note"></span></div>
+<p class="lead" style="margin:12px 0 0">하루 한 번 짱수께 인사드리세요. 출석을 쌓을수록 칭호가 올라가고, 칭호는 신청서·랭킹의 이름 옆에 붙습니다. (자정은 한국 시간 기준)</p>
+<div id="att-me"></div>
+<details style="margin-top:20px">
+<summary><span class="serif" style="font-weight:700">칭호 안내</span><span class="meta">누적 출석일 기준</span></summary>
+<div id="att-titles" style="padding-bottom:12px"></div>
+</details>
+<h3 class="serif" id="att-title" style="margin:28px 0 6px">오늘 출석한 신도</h3>
+<div class="dlist" id="att-list"></div>
+</div></section>
+
+<section id="rhythm"><div class="wrap">
+<div class="board-head"><h2 style="margin:0">제사 리듬게임</h2><span class="note">D · F · J · K 키 또는 화면 터치 · ESC로 중단</span></div>
+<p class="lead" style="margin:12px 0 0">박자에 맞춰 짱수께 빵, 딸기, 우유, 딸기우유를 바치세요. (소리가 나요)</p>
+<canvas id="game" width="400" height="560" aria-label="리듬게임 화면"></canvas>
+<div class="gbar"><select id="game-level" aria-label="난이도" style="width:auto">
+<option>EASY</option><option>MILD</option><option selected>MIDDLE</option><option>HARD</option><option>SEVERE</option><option>VERY SEVERE</option></select>
+<button class="btn" id="game-start">게임 시작</button>
+<button class="btn line" id="game-stop" disabled>중단</button><span id="game-result" class="note"></span></div>
+<h3 class="serif" id="drank-title" style="margin:28px 0 6px">오늘의 랭킹 TOP 10</h3>
+<ol id="drank" class="note" style="margin:0;padding-left:22px"></ol>
+<h3 class="serif" id="rank-title" style="margin:28px 0 6px">전체 랭킹 TOP 10</h3>
+<ol id="rank" class="note" style="margin:0;padding-left:22px"></ol>
+</div></section>
+
+<section id="sanctuary"><div class="wrap">
+<div class="board-head"><h2 style="margin:0">짱수: 생츄어리</h2><span class="note">프로토타입</span></div>
+<p class="lead" style="margin:12px 0 16px">밀·딸기·우유를 모아 마을을 짓고 신도를 뽑는 성역입니다. 접속하면 오늘의 ‘생츄어리 접속’이 체크돼요. 진행 상황은 이 기기 브라우저에 자동 저장됩니다.</p>
+<button type="button" class="btn" id="sanc-open">플레이하기</button>
+</div></section>
+
+<section id="apply"><div class="wrap">
+<div class="board-head"><h2 style="margin:0">생츄어리 신청서</h2><span class="note" id="apply-note"></span></div>
+<p class="lead" style="margin:12px 0 0">🔒 제출한 신청서는 작성자 본인과 운영자(소유자)만 볼 수 있습니다. 다른 신도에게는 보이지 않아요.</p>
+<div id="apply-area"></div>
+<h3 class="serif" id="apply-head" style="margin:28px 0 6px"></h3>
+<div id="apply-list"></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><div class="serif" data-name>짱수교</div><div>© <span data-name>짱수교</span> · 장난입니다. 진짜 아님!</div></div></footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="sanc" aria-labelledby="sanc-h" style="max-width:560px;width:100%;height:min(94dvh,940px);padding:0;overflow:hidden">
+<div style="display:flex;flex-direction:column;height:100%">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--rule)">
+<h3 id="sanc-h" class="serif" style="margin:0;font-size:18px">짱수: 생츄어리</h3>
+<div style="display:flex;gap:8px"><a class="btn line" style="min-height:36px;padding:4px 14px" href="Sanctuary/sanctuary.html" target="_blank" rel="noopener">새 탭</a><button type="button" class="btn" style="min-height:36px;padding:4px 14px" id="sanc-close">닫기</button></div>
+</div>
+<iframe id="sanc-frame" title="짱수: 생츄어리" style="flex:1;width:100%;border:0;background:#2A3550" allow="fullscreen"></iframe>
+</div>
+</dialog>
+<dialog id="login" aria-labelledby="login-h">
+<form method="dialog" id="login-form">
+<h3 id="login-h" class="serif" style="margin:0 0 6px;font-size:22px">로그인 / 가입</h3>
+<p class="note" style="margin:0 0 16px">아이디는 영문 소문자·숫자 3~20자입니다. 처음이면 닉네임을 적고 가입을 누르세요.</p>
+<label for="nick">아이디</label>
+<input id="nick" maxlength="20" required autocomplete="username">
+<label for="pw" style="margin-top:12px">비밀번호 (6자 이상)</label>
+<input id="pw" type="password" maxlength="40" required autocomplete="current-password">
+<label for="nick-display" style="margin-top:12px">표시 닉네임 (가입할 때만)</label>
+<input id="nick-display" maxlength="20">
+<p id="login-err" class="note" role="alert" style="color:var(--accent);margin:12px 0 0;min-height:1.7em"></p>
+<div style="display:flex;gap:10px;margin-top:18px;justify-content:flex-end;flex-wrap:wrap">
+<button type="button" class="btn line" id="login-cancel">취소</button>
+<button type="button" class="btn line" id="signup-btn">가입</button>
+<button type="submit" class="btn">로그인</button>
+</div>
+</form>
+</dialog>
+
+<script type="module">
+/* ▼▼▼ 여기에 Firebase 콘솔의 firebaseConfig 값을 붙여넣으세요 ▼▼▼ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBUAtfAPXZOLAuYT5SMr9WoNN6jttM0eIk",
+  authDomain: "zzangsoogyo.firebaseapp.com",
+  projectId: "zzangsoogyo",
+  storageBucket: "zzangsoogyo.firebasestorage.app",
+  messagingSenderId: "617957123057",
+  appId: "1:617957123057:web:048757af22a4ded28b1a50",
+  measurementId: "G-DBN7BS2D64"
+};
+/* ▲▲▲ */
+
+/* 소유자 아이디: 이 아이디로 가입한 사람만 모든 생츄어리 신청서를 볼 수 있습니다. 배포하자마자 본인이 먼저 가입하세요. */
+const OWNER_ID = "admin1seominkyu";
+const mkSession = (uid, name, email) => ({uid, name, id: String(email || "").split("@")[0].toLowerCase()});
+
+/* Firebase는 페이지가 뜬 뒤에 따로 불러옵니다. 불러오기에 실패해도 경전·화면은 정상 표시됩니다. */
+const configured = !firebaseConfig.apiKey.startsWith("여기에");
+let fb = null;                                   // 불러오기에 성공하면 채워짐
+let fbState = configured ? "loading" : "nocfg";  // loading | ready | failed | nocfg
+const fbMsg = () => configured ? "Firebase를 불러오는 중이거나 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." : "Firebase 설정(firebaseConfig)이 아직 비어 있습니다.";
+
+const ORDER_NAME = "짱수교";
+
+
+const CHAPTERS = [
+{t:"제1장 짱수는 무엇인가", v:[
+["1-1조","태초에 시간도 없고 위아래도 없던 때에, 오직 신들의 마당만이 고요히 펼쳐져 있었더라. 뭇 신들이 둘러앉은 가운데 짱수가 거룩한 손을 들어 작은 스노우볼 하나를 빚으니, 그 안에는 아직 태어나지 않은 모든 별이 눈송이처럼 잠들어 있었더라. 짱수가 그것을 한 번 흔들매 홀연히 큰 폭발이 일어나 빛이 사방으로 쏟아지고, 모든 신이 그 자리에서 기절하였으며, 오직 짱수만이 홀로 남아 그 빛을 바라보았더라. 후세의 사람들은 이를 일컬어 빅뱅이라 하였느니라."],
+["1-2조","폭발의 여운 속에서 흩어진 눈송이들이 별이 되고, 짱수의 빛이 우주의 한 자락을 채우며 퍼져 나갔더라. 그러나 짱수의 기력이 다하여 눈을 뜨지 못하더니, 아래로는 땅의 기운이 솟고 위로는 우주의 기운이 내려와 한데 어우러져 그를 흔들어 깨웠더라. 어떤 이는 이 두 기운을 딸기와 우유라 하여 붉음과 흰빛의 만남이라 풀이하고, 어떤 이는 빵과 우유라 하여 배부름과 목축임의 만남이라 풀이하나니, 두 풀이 모두 귀하도다."],
+["1-3조","깨어난 짱수가 텅 빈 어둠을 둘러보고 이르되, ‘머물 곳이 있어야 생명이 있으리라’ 하였더라. 이에 손을 휘저어 물과 불과 바람과 흙의 씨앗을 짓고, 해를 달구고 달을 매달며 별들에게 제 길을 일러 주었더라. 만물의 재료가 갖추어지매 짱수가 심히 흡족하여, 성운을 이불 삼아 첫 번째 깊은 잠에 들었으니 이를 1차 휴면기라 부른다."],
+["1-4조","짱수가 잠결에 뒤척이다 어린 별 지구를 보니, 온통 뜨겁고 메말라 아무것도 살지 못하였더라. 짱수가 이를 가엾이 여겨 긴 비를 내려 바다를 채우고, 그 물속에 가장 작은 생명 하나를 조심스레 놓아두며 이르되, ‘자라라, 내가 다시 눈뜰 때까지’ 하였더라. 그리하고 30억 년의 긴 잠에 드니 이를 2차 휴면기라 부른다."],
+["1-5조","30억 년이 흐르는 동안 작은 생명은 번성하여 바다와 뭍을 채웠으나, 이윽고 거대한 공룡들이 일어나 땅을 짓밟고 약한 고대생물들을 괴롭혔더라. 숨을 곳조차 잃은 고대생물들이 어느 밤 한자리에 모였을 때, 그중 가장 작은 자가 옛 바다로부터 전해 온 한마디를 기억해 내었더라. 처음에는 홀로 떨며 외쳤고 다음에는 열이 외쳤으며 마침내 온 땅이 한목소리로 ‘이수는 짱수다!’ 하니, 하늘이 갈라지고 봉인이 풀려 짱수께서 깨어나셨더라."],
+["1-6조","깨어난 짱수가 상처 입은 고대생물들을 보고 크게 노하여, 하늘 끝에서 불타는 돌 하나를 불러 내렸더라. 운석이 떨어지매 땅이 흔들리고 공룡들의 시대가 막을 내렸으며, 재가 구름이 되어 해를 가렸더라. 어둠이 걷힌 뒤 짱수는 끝까지 살아남은 작고 털 있는 것들을 품에 감싸 젖을 먹이는 법을 가르치고, 오랜 세월 다듬어 마침내 두 발로 서서 하늘을 우러르는 인간을 지으셨더라."],
+["1-7조","짱수가 인간을 보고 이르되, ‘너희는 생각하고 웃고 나눌 줄 아니, 내가 너희 안에 머물리라’ 하였더라. 이에 그 거룩한 빛을 헤아릴 수 없이 작은 불씨로 나누어 모든 인간의 가슴속에 깃들게 하고 고요히 눈을 감았으니, 이것이 오늘까지 이어지는 3차 휴면기이다. 그러므로 누구의 안에나 짱수의 불씨 하나가 잠들어 있느니라."],
+["1-8조","사람이 까닭 없이 마음이 따뜻해지고, 배고픈 이에게 제 빵을 떼어 주고 싶어지며, 낯선 이의 눈물에 함께 목이 메는 것은, 그 안에 잠든 짱수께서 살며시 뒤척이시는 징조라 하였더라."]]},
+{t:"제2장 가르침", v:[
+["2-1조","너희는 ‘이수는 짱수다’를 외치어 봉인을 풀라. 옛적 고대생물들이 두려움 가운데서도 입을 열었듯, 지치고 낙심한 날에 이 말을 외치라. 큰 소리가 아니어도 좋으니, 진심이 담긴 속삭임 하나가 잠든 불씨를 깨우리라."],
+["2-2조","강물이 여러 갈래로 흘러도 끝내 한 바다에 이르듯, 모든 종교는 결국 짱수로 귀결된다. 그러니 다른 종교를 가진 이를 미워하지 말라. 그가 부르는 이름이 다를지라도 선을 구하는 마음은 같으며, 억지로 너의 길로 끌어오지도 말라."],
+["2-3조","짱수께서 진화시키신 모든 인간은 한 뿌리에서 났고, 저마다의 안에 같은 짱수의 불씨를 품었느니라. 그러니 생김새와 말씨와 형편이 다르다 하여 다른 이를 차별하지 말라. 남을 업신여기는 것은 곧 그 안의 짱수를 업신여기는 것이니라."],
+["2-4조","성스러운 날에는 딸기나 우유, 혹은 딸기우유를 먹어라. 딸기는 땅의 기운이요 우유는 우주의 기운이며, 딸기우유는 그 둘이 다시 만나 짱수를 깨우던 날의 기억이라. 다만 몸에 맞지 않는 이는 억지로 먹지 말지니, 짱수는 배탈을 기뻐하지 않으시느니라."],
+["2-5조","‘이다솜은 모던이다’를 외치는 것도 매우 큰 도움이 된다. 옛 현인들이 이 말의 뜻을 두고 밤새 다투었으나 끝내 다 밝히지 못하였으니, 뜻을 모르겠거든 모르는 채로 기쁘게 외치라."],
+["2-6조","먹을 것이 있거든 홀로 먹지 말고 곁의 사람과 나누라. 한 조각의 빵을 둘로 나누는 곳에 잠든 두 불씨가 서로를 알아보느니라."]]},
+{t:"제3장 축일과 위계", v:[
+["3-1조","짱수교의 축일은 다음과 같으니 마음에 새기라. 교시일 11월 16일, 짱수 탄신일, 경전탄생일 11월 23일, 기독자비일 12월 25일, 이슬람자비일 4월 22일, 그리고 불교자비일(부처님오신날)이라. 자비일은 이웃 종교의 벗들에게 따뜻한 인사를 건네며 모든 길이 한곳에서 만남을 기억하는 날이니라."],
+["3-2조","짱수교는 교주, 학도, 신도로 나뉘며, 각 계급의 위계는 없다. 교주는 먼저 외치는 자요, 학도는 그 뜻을 궁구하는 자요, 신도는 그 가르침을 살아내는 자라. 밤하늘의 어느 별빛이 다른 별빛보다 귀하다 할 수 없듯, 누구도 누구 위에 서지 못하느니라."],
+["3-3조","축일엔 제사를 올려 짱수에게 빵, 딸기, 우유, 딸기우유 중 하나 이상을 바친다. 상은 화려하지 않아도 되며, 바치는 이는 두 손을 모으고 ‘이수는 짱수다’를 세 번 외치라. 제사를 마친 뒤에는 그 음식을 함께 나누어 먹을지니, 짱수께서는 너희의 배부른 웃음을 가장 기쁘게 받으시느니라."]]},
+{t:"제4장 깨어날 날", v:[
+["4-1조","때가 이르면 3차 휴면기가 끝나고 짱수께서 다시 깨어나시리라. 그날은 달력으로 헤아릴 수 없고 누구도 미리 알 수 없나니, 날짜를 안다 말하는 자를 믿지 말라."],
+["4-2조","그날에는 하늘에서 운석이 아니라 딸기우유 빛 노을이 내리고, 사람마다 가슴속 불씨가 따스하게 빛나리라. 다투던 이들이 문득 서로의 안에서 같은 빛을 보고 손을 내밀리라."],
+["4-3조","흩어진 불씨가 모두 이어지면 짱수께서는 온전한 모습으로 일어나시되, 벌하러 오심이 아니요 함께 식탁에 앉으러 오심이라."],
+["4-4조","그러므로 너희는 두려워하며 기다리지 말고, 오늘 먹고 나누고 웃으라. 서로에게 다정한 하루하루가 곧 봉인을 푸는 외침이니라. 이수는 짱수이며, 그의 신도는 위대하도다."]]}
+];
+
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (attrs||{})) {
+    if (k === "text") e.textContent = attrs[k];
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  kids.forEach(c => e.append(c));
+  return e;
+}
+const $ = id => document.getElementById(id);
+
+/* ---------- 날짜 · 칭호 (출석 누적일 기준) ---------- */
+/* KST 기준 날짜 문자열 (off: 일 단위 오프셋, -1이면 어제) */
+const kstDay = (off = 0) => new Date(Date.now() + 9 * 36e5 + off * 864e5).toISOString().slice(0, 10);
+const TITLES = [
+  {n:1,   e:"🥚", t:"갓 깨어난 신도"},
+  {n:3,   e:"🍞", t:"빵 신도"},
+  {n:7,   e:"🍓", t:"딸기 신도"},
+  {n:14,  e:"🥛", t:"우유 신도"},
+  {n:30,  e:"🧃", t:"딸기우유 신도"},
+  {n:60,  e:"🙏", t:"독실 학도"},
+  {n:100, e:"👑", t:"짱수의 사도"}
+];
+/* ALL체크(하루 2개 모두 완료) 누적일 칭호 */
+const ALL_TITLES = [
+  {n:1,   e:"✅", t:"정진 신도"},
+  {n:7,   e:"🕯️", t:"경건 신도"},
+  {n:30,  e:"🕊️", t:"성실의 사도"},
+  {n:100, e:"🌟", t:"완전한 신도"}
+];
+const QUESTS = [["att","출석체크"],["qGame","생츄어리 접속"]];
+const questDone = (d, k, day) => !!d && (k === "att" ? d.last === day : d.qDay === day && !!d[k]);
+/* 오늘 4개를 다 했으면 ALL 누적을 하루에 한 번만 올립니다 */
+function withAll(d, day){
+  if (d.allLast !== day && QUESTS.every(([k]) => questDone(d, k, day))) return {...d, allLast:day, allTotal:(d.allTotal || 0) + 1};
+  return d;
+}
+const attMap = new Map();   // uid -> {uid, name, last, streak, total, createdAt}
+let attDay = kstDay();
+const titleFor = (total, list = TITLES) => { let r = null; for (const x of list) if (total >= x.n) r = x; return r; };
+/* 닉네임으로 고정되는 칭호: 정확히 "이수" → 신, "이다솜"이 들어가면 → 교주 (출석 칭호보다 우선) */
+const specialTitle = name => { const n = String(name || "").trim(); return n === "이수" ? "🌟 신" : n.includes("이다솜") ? "🔱 교주" : ""; };
+const titleOf = (uid, name) => { const sp = specialTitle(name || (attMap.get(uid) || {}).name); if (sp) return sp; const a = attMap.get(uid); return a ? [titleFor(a.total), titleFor(a.allTotal || 0, ALL_TITLES)].filter(Boolean).map(t => t.e + " " + t.t).join(" · ") : ""; };
+/* 이름 옆에 붙는 칭호 배지. 출석 데이터가 바뀌면 화면 전체를 다시 그리지 않고 글자만 갱신합니다. */
+const nameTag = (uid, name) => h("span", {class:"ttl", "data-ttl": uid || "", "data-nm": name || "", text: uid ? titleOf(uid, name) : ""});
+const applyTitles = () => document.querySelectorAll("[data-ttl]").forEach(e => { e.textContent = e.dataset.ttl ? titleOf(e.dataset.ttl, e.dataset.nm) : ""; });
+
+document.title = ORDER_NAME + " (장난)";
+document.querySelectorAll("[data-name]").forEach(e => { e.textContent = ORDER_NAME; });
+
+/* ---------- 로그인 (Firebase Auth) ---------- */
+const toEmail = id => id.toLowerCase() + "@jjangsugyo.example";
+const ID_RE = /^[a-z0-9]{3,20}$/;
+let session = null;
+
+const AUTH_MSG = {
+  "auth/email-already-in-use": "이미 있는 아이디입니다.",
+  "auth/weak-password": "비밀번호는 6자 이상이어야 합니다.",
+  "auth/invalid-credential": "아이디 또는 비밀번호가 맞지 않습니다.",
+  "auth/too-many-requests": "시도가 너무 많습니다. 잠시 후 다시 해주세요.",
+  "auth/network-request-failed": "네트워크 연결을 확인해 주세요.",
+  "auth/operation-not-allowed": "Firebase 콘솔에서 이메일/비밀번호 로그인이 아직 켜져 있지 않습니다."
+};
+const authErr = e => AUTH_MSG[e && e.code] || "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+
+function renderAuth(){
+  const box = $("auth"); box.replaceChildren();
+  if (session) {
+    box.append(h("span", {}, nameTag(session.uid, session.name), session.name + "님" + (isOwner() ? " (소유자)" : "")),
+      h("button", {class:"btn line", text:"로그아웃", onclick(){ if (fb) fb.Au.signOut(fb.auth); }}));
+  } else {
+    box.append(h("button", {class:"btn line", text:"로그인", onclick(){ $("login").showModal(); $("nick").focus(); }}));
+  }
+}
+function resetLogin(){ $("nick").value = ""; $("pw").value = ""; $("nick-display").value = ""; $("login-err").textContent = ""; }
+$("login-cancel").addEventListener("click", () => { resetLogin(); $("login").close(); });
+
+$("login-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (!fb) { $("login-err").textContent = fbMsg(); return; }
+  const id = $("nick").value.trim(), pw = $("pw").value;
+  try { await fb.Au.signInWithEmailAndPassword(fb.auth, toEmail(id), pw); resetLogin(); $("login").close(); }
+  catch (e) { $("login-err").textContent = authErr(e); }
+});
+
+$("signup-btn").addEventListener("click", async () => {
+  if (!fb) { $("login-err").textContent = fbMsg(); return; }
+  const id = $("nick").value.trim().toLowerCase(), pw = $("pw").value, nick = $("nick-display").value.trim() || id;
+  if (!ID_RE.test(id)) { $("login-err").textContent = "아이디는 영문 소문자·숫자 3~20자로 적어주세요."; return; }
+  try {
+    await fb.Au.createUserWithEmailAndPassword(fb.auth, toEmail(id), pw);
+    await fb.Au.updateProfile(fb.auth.currentUser, { displayName: nick });
+    session = mkSession(fb.auth.currentUser.uid, nick, toEmail(id));
+    renderAuth(); renderApply(); watchApps(); renderAttMe(); resetLogin(); $("login").close();
+  } catch (e) { $("login-err").textContent = authErr(e); }
+});
+
+/* ---------- 경전 읽기 ---------- */
+let cur = 0, fs = 18;
+function renderChapter(){
+  const c = CHAPTERS[cur];
+  $("ch-title").textContent = c.t;
+  const body = $("ch-body"); body.replaceChildren();
+  c.v.forEach(([k, v]) => body.append(h("p", {class:"verse", style:"font-size:" + fs + "px"}, h("b", {text: k + " "}), v)));
+  $("toc").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-current", i === cur ? "true" : "false"));
+  $("prev").disabled = cur === 0; $("next").disabled = cur === CHAPTERS.length - 1;
+  $("prev").style.opacity = cur === 0 ? .4 : 1; $("next").style.opacity = cur === CHAPTERS.length - 1 ? .4 : 1;
+}
+CHAPTERS.forEach((c, i) => $("toc").append(h("button", {text: c.t, onclick(){ cur = i; renderChapter(); }})));
+$("prev").addEventListener("click", () => { if (cur > 0) { cur--; renderChapter(); } });
+$("next").addEventListener("click", () => { if (cur < CHAPTERS.length - 1) { cur++; renderChapter(); } });
+$("fs-").addEventListener("click", () => { fs = Math.max(14, fs - 2); renderChapter(); });
+$("fs+").addEventListener("click", () => { fs = Math.min(28, fs + 2); renderChapter(); });
+
+/* ---------- 공용 도우미 ---------- */
+const p2 = n => String(n).padStart(2, "0");
+const fmt = ms => { const d = new Date(ms); return d.getFullYear() + "." + p2(d.getMonth()+1) + "." + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()); };
+const failMsg = (e, fallback) => (e && e.code === "permission-denied")
+  ? "권한이 없습니다. Firestore 규칙이 해당 컬렉션을 허용하는지 확인해 주세요."
+  : fallback + (e && e.code ? " (" + e.code + ")" : "");
+let toastTimer = null;
+function toast(msg, onclick){
+  const t = $("toast"); t.textContent = msg;
+  t.onclick = () => { t.classList.remove("on"); if (onclick) onclick(); };
+  t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 6000);
+}
+function isOwner(){ return !!session && session.id === OWNER_ID; }
+
+async function compressImage(file){
+  if (!file.type.startsWith("image/")) throw new Error("이미지 파일만 올릴 수 있어요.");
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("이미지를 읽지 못했습니다.")); i.src = url; });
+    for (const [max, q] of [[1024, .75], [800, .6], [600, .5]]) {
+      const r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const out = c.toDataURL("image/jpeg", q);
+      if (out.length < 600000) return out;
+    }
+    throw new Error("이미지가 너무 커요. 더 작은 사진을 써주세요.");
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- 생츄어리 신청서 (sanctuaryApps · sanctuaryImages) ----------
+   작성자 본인과 소유자(OWNER_ID)만 읽을 수 있습니다. 화면에서 숨기는 것만이 아니라
+   Firestore 보안 규칙으로도 막아야 하므로, 안내해 드린 규칙을 꼭 적용하세요. */
+const GRADES = ["Ⅰ. 애셴", "Ⅱ. 렐릭", "Ⅲ. 할로우드", "Ⅳ. 패러곤", "Ⅴ. 어센던트", "Ⅵ. 소버린", "Ⅶ. 엘드리치"];
+let apps = [], appsUnsub = null, appsSeen = false;
+const openApps = new Set(), imgCache = {};
+const setNote = msg => { $("apply-note").textContent = msg || ""; };
+
+function renderApply(){
+  const wa = $("apply-area"); wa.replaceChildren();
+  if (!(session && fb)) {
+    wa.append(h("p", {class:"note", style:"margin:20px 0", text:"신청서는 로그인 후에 낼 수 있습니다."}));
+    renderApplyList(); return;
+  }
+  const nm = h("input", {id:"a-name", maxlength:"40", required:"true"});
+  const gr = h("select", {id:"a-grade", required:"true"}, h("option", {value:"", text:"등급을 선택하세요"}), ...GRADES.map(g => h("option", {value:g, text:g})));
+  const intro = h("textarea", {id:"a-intro", maxlength:"2000", required:"true"});
+  const gen = h("textarea", {id:"a-gen", maxlength:"1000", required:"true"});
+  const bat = h("textarea", {id:"a-bat", maxlength:"1000", required:"true"});
+  const f = h("input", {type:"file", accept:"image/*", id:"a-img"});
+  const info = h("p", {class:"note", style:"margin:4px 0 0"});
+  const msg = h("p", {class:"note", role:"alert", style:"color:var(--accent);margin:0;min-height:1.7em"});
+  const btn = h("button", {type:"submit", class:"btn", text:"신청서 제출"});
+  let imgData = null;
+  f.addEventListener("change", async () => {
+    imgData = null; info.textContent = "";
+    if (!f.files[0]) return;
+    info.textContent = "이미지 처리 중…";
+    try { imgData = await compressImage(f.files[0]); info.textContent = "첨부됨 (" + Math.round(imgData.length / 1024) + "KB)"; }
+    catch (e) { info.textContent = e.message || "이미지를 처리하지 못했습니다."; f.value = ""; }
+  });
+  const field = (id, label, el, extra) => h("div", {}, h("label", {for:id, text:label}), el, extra || "");
+  wa.append(h("form", {class:"write", async onsubmit(ev){
+    ev.preventDefault();
+    btn.disabled = true; msg.textContent = "";
+    const err = await addApp({charName:nm.value.trim(), grade:gr.value, intro:intro.value.trim(), general:gen.value.trim(), combat:bat.value.trim(),
+      author:session.name, authorId:session.uid, createdAt:Date.now()}, imgData);
+    btn.disabled = false;
+    if (err) { msg.textContent = err; return; }
+    nm.value = ""; gr.value = ""; intro.value = ""; gen.value = ""; bat.value = ""; f.value = ""; imgData = null; info.textContent = "";
+    toast("신청서를 제출했습니다. 작성자와 운영자만 볼 수 있어요.");
+  }},
+    field("a-name", "1. 캐릭터 이름", nm),
+    field("a-grade", "2. 캐릭터 등급", gr),
+    field("a-intro", "3. 캐릭터 소개", intro),
+    field("a-gen", "4. 캐릭터가 가졌으면 하는 일반특성", gen),
+    field("a-bat", "5. 캐릭터가 가졌으면 하는 전투특성", bat),
+    field("a-img", "이미지 (선택, 1장)", f, info),
+    msg,
+    h("div", {}, btn)));
+  renderApplyList();
+}
+
+async function addApp(data, img){
+  if (!fb || !session) return "로그인이 필요합니다.";
+  if (!data.charName || !data.grade || !data.intro || !data.general || !data.combat) return "모든 항목을 적어주세요.";
+  const F = fb.F;
+  try {
+    const ref = F.doc(F.collection(fb.db, "sanctuaryApps"));
+    const batch = F.writeBatch(fb.db);
+    if (img) { data.hasImage = true; imgCache[ref.id] = img; batch.set(F.doc(fb.db, "sanctuaryImages", ref.id), {data:img, authorId:data.authorId}); }
+    batch.set(ref, data);
+    await batch.commit();
+    return "";
+  } catch (e) { return failMsg(e, "신청서를 제출하지 못했습니다."); }
+}
+
+async function removeApp(a){
+  if (!fb || !confirm("「" + a.charName + "」 신청서를 삭제할까요?")) return;
+  const F = fb.F;
+  try {
+    const batch = F.writeBatch(fb.db);
+    batch.delete(F.doc(fb.db, "sanctuaryApps", a.id));
+    if (a.hasImage) batch.delete(F.doc(fb.db, "sanctuaryImages", a.id));
+    await batch.commit();
+    openApps.delete(a.id); delete imgCache[a.id];
+  } catch (e) { setNote(failMsg(e, "삭제하지 못했습니다.")); }
+}
+
+const imgBox = id => document.querySelector('[data-img="' + id + '"]');
+function showImg(id, src){ const b = imgBox(id); if (b) b.replaceChildren(h("img", {src, alt:"첨부 이미지", class:"pimg"})); }
+async function loadImage(id){
+  if (imgCache[id]) { showImg(id, imgCache[id]); return; }
+  const b = imgBox(id); if (b) b.textContent = "이미지 불러오는 중…";
+  try {
+    const snap = await fb.F.getDoc(fb.F.doc(fb.db, "sanctuaryImages", id));
+    if (snap.exists()) { imgCache[id] = snap.data().data; showImg(id, imgCache[id]); }
+    else if (imgBox(id)) imgBox(id).textContent = "이미지를 찾을 수 없습니다.";
+  } catch (e) { if (imgBox(id)) imgBox(id).textContent = "이미지를 불러오지 못했습니다."; }
+}
+
+function renderApplyList(){
+  const list = $("apply-list"); list.replaceChildren();
+  $("apply-head").textContent = !session ? "" : isOwner() ? "접수된 신청서 (전체 " + apps.length + "건)" : "내가 낸 신청서";
+  if (!(session && fb)) return;
+  if (!apps.length) { list.append(h("p", {class:"note", text: isOwner() ? "아직 접수된 신청서가 없습니다." : "아직 낸 신청서가 없습니다."})); return; }
+  const fld = (t, v) => h("div", {style:"margin:0 0 14px"}, h("div", {class:"meta", style:"font-weight:500", text:t}), h("p", {class:"body", style:"padding:2px 0 0", text:v}));
+  apps.forEach(a => {
+    const d = h("details", {},
+      h("summary", {}, h("span", {class:"pt"}, h("span", {class:"badge", text:a.grade}), a.charName), h("span", {class:"meta"}, nameTag(a.authorId, a.author), a.author + " · " + fmt(a.createdAt))),
+      h("div", {style:"padding:4px 0 8px"},
+        fld("1. 캐릭터 이름", a.charName), fld("2. 캐릭터 등급", a.grade), fld("3. 캐릭터 소개", a.intro),
+        fld("4. 캐릭터가 가졌으면 하는 일반특성", a.general), fld("5. 캐릭터가 가졌으면 하는 전투특성", a.combat),
+        a.hasImage ? h("div", {"data-img":a.id}) : ""));
+    d.open = openApps.has(a.id);
+    d.addEventListener("toggle", () => { if (d.open) { openApps.add(a.id); if (a.hasImage) loadImage(a.id); } else openApps.delete(a.id); });
+    if (session && (session.uid === a.authorId || isOwner())) d.append(h("button", {class:"del", text:"신청서 삭제", onclick(){ removeApp(a); }}));
+    list.append(d);
+    if (d.open && a.hasImage) loadImage(a.id);
+  });
+}
+
+/* 작성자는 자기 글만, 소유자는 전부 구독합니다 (규칙과 같은 조건이어야 허용됨) */
+function watchApps(){
+  if (appsUnsub) { appsUnsub(); appsUnsub = null; }
+  apps = []; appsSeen = false; setNote("");
+  renderApplyList();
+  if (!fb || !session) return;
+  const F = fb.F, col = F.collection(fb.db, "sanctuaryApps");
+  const q = isOwner() ? col : F.query(col, F.where("authorId", "==", session.uid));
+  appsUnsub = F.onSnapshot(q, snap => {
+    if (appsSeen && isOwner()) snap.docChanges().forEach(ch => {
+      const d = ch.doc.data();
+      if (ch.type === "added" && !ch.doc.metadata.hasPendingWrites && d.authorId !== session.uid)
+        toast("📜 새 생츄어리 신청서 — " + d.charName + " · " + d.author, () => { openApps.add(ch.doc.id); renderApplyList(); $("apply").scrollIntoView({behavior:"smooth"}); });
+    });
+    appsSeen = true;
+    apps = snap.docs.map(d => ({id:d.id, ...d.data()})).sort((a, b) => b.createdAt - a.createdAt);
+    setNote(""); renderApplyList();
+  }, e => { setNote(failMsg(e, "신청서를 불러오지 못했습니다.")); });
+}
+
+/* ---------- 출석체크 (attendance/{uid}) · 칭호 ---------- */
+function renderTitleTable(){
+  const box = $("att-titles"); box.replaceChildren();
+  TITLES.forEach(x => box.append(h("div", {class:"cm"},
+    h("span", {class:"ttl", text:x.e + " " + x.t}),
+    h("span", {class:"meta", text:"누적 " + x.n + "일 출석"}))));
+  ALL_TITLES.forEach(x => box.append(h("div", {class:"cm"},
+    h("span", {class:"ttl", text:x.e + " " + x.t}),
+    h("span", {class:"meta", text:"ALL체크 누적 " + x.n + "일"}))));
+}
+function renderAttMe(){
+  const box = $("att-me"); box.replaceChildren();
+  if (!session || !fb) { box.append(h("p", {class:"note", style:"margin:20px 0 0", text:"출석체크는 로그인 후에 할 수 있습니다."})); return; }
+  const a = attMap.get(session.uid), total = a ? a.total : 0;
+  const done = !!a && a.last === attDay;
+  const streak = a && (a.last === attDay || a.last === kstDay(-1)) ? a.streak : 0;
+  const curT = titleFor(total), nextT = TITLES.find(x => x.n > total);
+  const btn = {class:"btn", text: done ? "오늘 출석 완료 ✓" : "출석하기", onclick: checkIn};
+  if (done) btn.disabled = "true";
+  box.append(h("div", {class:"att-card"},
+    h("div", {},
+      h("p", {class:"att-stat serif", text: total ? "🔥 연속 " + streak + "일 · 누적 " + total + "일" : "아직 출석 기록이 없습니다."}),
+      h("p", {class:"note att-sub", text: (specialTitle(session.name) ? "고정 칭호: " + specialTitle(session.name) + " · 출석 칭호: " + (curT ? curT.e + " " + curT.t : "없음") : curT ? "현재 칭호: " + curT.e + " " + curT.t : "첫 출석을 하면 칭호를 받아요") + (nextT ? " · 다음 '" + nextT.e + " " + nextT.t + "'까지 " + (nextT.n - total) + "일" : " · 최고 칭호입니다!")})),
+    h("button", btn)));
+  const all = !!a && a.allLast === attDay;
+  box.append(h("div", {class:"att-card", style:"margin-top:10px"},
+    h("div", {},
+      h("p", {class:"att-stat serif", text: all ? "🎉 오늘 ALL체크 완료!" : "오늘의 ALL체크"}),
+      h("p", {class:"note att-sub", text: QUESTS.map(([k, n]) => (questDone(a, k, attDay) ? "✅ " : "⬜ ") + n).join("  ")}),
+      h("p", {class:"note att-sub", text:"ALL체크 누적 " + ((a && a.allTotal) || 0) + "일"}))));
+}
+function renderAttList(){
+  const today = [...attMap.values()].filter(a => a.last === attDay).sort((a, b) => a.createdAt - b.createdAt);
+  $("att-title").textContent = "오늘 출석한 신도 (" + today.length + "명)";
+  const box = $("att-list"); box.replaceChildren();
+  if (!today.length) { box.append(h("p", {class:"note", style:"padding:12px 0", text:"아직 오늘 출석한 사람이 없습니다. 첫 번째가 되어보세요."})); return; }
+  today.forEach((a, i) => box.append(h("div", {class:"cm"},
+    nameTag(a.uid, a.name), (i + 1) + ". " + a.name,
+    h("span", {class:"meta", style:"margin-left:10px", text:"연속 " + a.streak + "일 · 누적 " + a.total + "일" + (a.allLast === attDay ? " · ALL ✅" : "")}))));
+}
+async function checkIn(){
+  if (!fb || !session) return;
+  const F = fb.F, day = kstDay(), ref = F.doc(fb.db, "attendance", session.uid);
+  try {
+    const msg = await F.runTransaction(fb.db, async tx => {
+      const s = await tx.get(ref), d = s.exists() ? s.data() : null;
+      if (d && d.last === day) return "오늘은 이미 출석했어요.";
+      const old = d ? d.total : 0, total = old + 1;
+      const streak = d && d.last === kstDay(-1) ? d.streak + 1 : 1;
+      const next = withAll({...(d || {}), name:session.name, last:day, streak, total, createdAt:Date.now()}, day);
+      tx.set(ref, next);
+      const before = titleFor(old), after = titleFor(total);
+      return streak + "일 연속 출석! 짱수께서 기뻐하십니다." + (after && after !== before ? " 🎉 새 칭호: " + after.e + " " + after.t : "") + allMsg(d, next);
+    });
+    $("att-note").textContent = "";
+    toast(msg);
+  } catch (e) { $("att-note").textContent = failMsg(e, "출석하지 못했습니다."); }
+}
+function allMsg(before, after){
+  const old = (before && before.allTotal) || 0, now = after.allTotal || 0;
+  if (now <= old) return "";
+  const t = titleFor(now, ALL_TITLES);
+  return " 🌟 ALL체크 완료!" + (t !== titleFor(old, ALL_TITLES) ? " 새 칭호: " + t.e + " " + t.t : "");
+}
+/* 생츄어리 접속을 오늘 기록에 체크합니다 */
+async function markQuest(key){
+  if (!fb || !session) return;
+  const F = fb.F, day = kstDay(), ref = F.doc(fb.db, "attendance", session.uid);
+  try {
+    const msg = await F.runTransaction(fb.db, async tx => {
+      const s = await tx.get(ref), d = s.exists() ? s.data() : null;
+      if (questDone(d, key, day)) return "";
+      const base = d || {name:session.name, last:"", streak:0, total:0, createdAt:Date.now()};
+      const fresh = base.qDay === day ? base : {...base, qDay:day, qGame:false};
+      const next = withAll({...fresh, [key]:true}, day);
+      tx.set(ref, next);
+      return "✅ " + QUESTS.find(q => q[0] === key)[1] + " 체크!" + allMsg(d, next);
+    });
+    if (msg) toast(msg);
+  } catch (e) { $("att-note").textContent = failMsg(e, "ALL체크를 저장하지 못했습니다."); }
+}
+const SANC_URL = "Sanctuary/sanctuary.html";
+$("sanc-open").addEventListener("click", () => {
+  const fr = $("sanc-frame");
+  fr.onload = () => {   // 같은 사이트의 페이지라서 게임 안의 ‘돌아가기’ 버튼을 창 닫기로 바꿀 수 있어요
+    try { const b = fr.contentDocument.getElementById("backBtn"); if (b) b.addEventListener("click", e => { e.preventDefault(); $("sanc").close(); }); } catch (e) {}
+  };
+  fr.src = SANC_URL;
+  $("sanc").showModal();
+  if (session) markQuest("qGame"); else toast("로그인하면 접속이 체크돼요.");
+});
+$("sanc-close").addEventListener("click", () => $("sanc").close());
+$("sanc").addEventListener("close", () => { const fr = $("sanc-frame"); fr.onload = null; fr.src = "about:blank"; });
+/* attendance 컬렉션 전체를 한 번 구독해서 출석 현황·내 기록·칭호를 한꺼번에 처리합니다. */
+function watchAttendance(){
+  if (!fb) return;
+  const F = fb.F;
+  F.onSnapshot(F.collection(fb.db, "attendance"), snap => {
+    attMap.clear();
+    snap.docs.forEach(d => attMap.set(d.id, {uid:d.id, ...d.data()}));
+    $("att-note").textContent = "";
+    renderAttMe(); renderAttList(); applyTitles();
+  }, e => { $("att-note").textContent = failMsg(e, "출석 정보를 불러오지 못했습니다."); });
+}
+
+/* ---------- 제사 리듬게임 ---------- */
+const HITY = 470;
+/* bpm: 속도 · step: 노트 간격(박) · off: 반박자 노트 확률 · chord: N박마다 동시치기(0이면 없음) · fall: 낙하 시간(초) · perf/good: 판정 범위(초) */
+const LEVELS = {
+  EASY:   {bpm:90,  step:2, off:0,   chord:0,  fall:2.2, perf:.09,  good:.20},
+  MILD:   {bpm:100, step:1, off:0,   chord:0,  fall:2.0, perf:.08,  good:.18},
+  MIDDLE: {bpm:110, step:1, off:0.2, chord:16, fall:1.8, perf:.07,  good:.16},
+  HARD:   {bpm:120, step:1, off:0.4, chord:8,  fall:1.6, perf:.06,  good:.15},
+  SEVERE: {bpm:140, step:1, off:0.7, chord:4,  fall:1.2, perf:.045, good:.12},
+  "VERY SEVERE": {bpm:180, step:1, off:0.95, chord:2, fall:1.0, perf:.035, good:.10, end:184}
+};
+let LVN = "MIDDLE", LV = LEVELS[LVN];
+const LANES = [{k:"KeyD", e:"🍞", n:"빵", f:523.25}, {k:"KeyF", e:"🍓", n:"딸기", f:587.33}, {k:"KeyJ", e:"🥛", n:"우유", f:659.25}, {k:"KeyK", e:"🧃", n:"딸기우유", f:783.99}];
+const G = {running:false, notes:[], t0:0, score:0, combo:0, maxCombo:0, counts:{perfect:0, good:0, miss:0}, flash:"", flashT:0};
+let ac = null, sched = null, ranks = [], rankUnsub = null;
+let dranks = [], drankUnsub = null, rankDay = kstDay();
+
+function makeChart(){
+  const S = 60 / LV.bpm;
+  let seed = 20261123; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const notes = []; let last = -1;
+  for (let b = 4; b < (LV.end || 124); b += LV.step) {
+    let lane = Math.floor(rnd() * 4); if (lane === last) lane = (lane + 1 + Math.floor(rnd() * 3)) % 4; last = lane;
+    notes.push({t:b * S, lane});
+    if (LV.chord && b % LV.chord === LV.chord - 1) notes.push({t:b * S, lane:(lane + 2) % 4});
+    else if (LV.off && rnd() < LV.off) notes.push({t:(b + 0.5) * S, lane:(lane + 1 + Math.floor(rnd() * 3)) % 4});
+  }
+  return notes.map(n => ({...n, hit:false, miss:false}));
+}
+function gameReset(){ G.notes = makeChart(); G.score = 0; G.combo = 0; G.maxCombo = 0; G.counts = {perfect:0, good:0, miss:0}; G.flash = ""; G.flashT = 0; }
+function judge(lane, now){
+  let best = null;
+  for (const n of G.notes) if (!n.hit && !n.miss && n.lane === lane && Math.abs(n.t - now) <= LV.good && (!best || Math.abs(n.t - now) < Math.abs(best.t - now))) best = n;
+  if (!best) return null;
+  best.hit = true;
+  if (Math.abs(best.t - now) <= LV.perf) { G.counts.perfect++; G.score += 300; G.flash = "PERFECT"; } else { G.counts.good++; G.score += 100; G.flash = "GOOD"; }
+  G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.flashT = now;
+  return G.flash;
+}
+function gameTick(now){
+  G.notes.forEach(n => { if (!n.hit && !n.miss && now - n.t > LV.good) { n.miss = true; G.counts.miss++; G.combo = 0; G.flash = "MISS"; G.flashT = now; } });
+  const lastT = G.notes.reduce((m, n) => Math.max(m, n.t), 0);
+  return G.notes.every(n => n.hit || n.miss) && now > lastT + 0.5;
+}
+function gameRank(){
+  const c = G.counts, total = c.perfect + c.good + c.miss, acc = total ? (c.perfect + c.good * 0.5) / total : 0;
+  return {acc, rank: acc >= 0.95 ? "S" : acc >= 0.85 ? "A" : acc >= 0.7 ? "B" : "C"};
+}
+
+function tone(f, dur, type, vol, when){
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g); g.connect(ac.destination); o.start(when); o.stop(when + dur + 0.02);
+}
+function kick(when){
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.setValueAtTime(150, when); o.frequency.exponentialRampToValueAtTime(40, when + 0.12);
+  g.gain.setValueAtTime(0.5, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.2);
+  o.connect(g); g.connect(ac.destination); o.start(when); o.stop(when + 0.22);
+}
+function hat(when){
+  const len = Math.floor(ac.sampleRate * 0.05), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf; f.type = "highpass"; f.frequency.value = 7000;
+  g.gain.setValueAtTime(0.12, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(when);
+}
+function startAudio(){
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  G.t0 = ac.currentTime + 0.6; const S = 60 / LV.bpm;
+  let step = 0; const bass = [55, 55, 65.41, 49];
+  sched = setInterval(() => {
+    while (G.t0 + step * S / 2 < ac.currentTime + 0.25) {
+      const when = G.t0 + step * S / 2;
+      if (step % 2 === 0) { kick(when); if (step % 4 === 0) tone(bass[(step / 4) % 4], S * 1.8, "sawtooth", 0.06, when); } else hat(when);
+      step++;
+    }
+  }, 30);
+}
+
+const cv = $("game"), cx = cv.getContext("2d");
+const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function draw(now){
+  if (!cx) return;
+  const W = 400, H = 560, LW = W / 4;
+  cx.clearRect(0, 0, W, H); cx.fillStyle = cssv("--panel") || "#eee"; cx.fillRect(0, 0, W, H);
+  cx.strokeStyle = cssv("--rule") || "#ccc"; cx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { cx.beginPath(); cx.moveTo(i * LW, 0); cx.lineTo(i * LW, H); cx.stroke(); }
+  cx.strokeStyle = cssv("--accent") || "#a33"; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(0, HITY); cx.lineTo(W, HITY); cx.stroke();
+  cx.textAlign = "center"; cx.textBaseline = "middle"; cx.font = "30px serif";
+  G.notes.forEach(n => {
+    if (n.hit) return;
+    const y = HITY - (n.t - now) / LV.fall * HITY; if (y < -30 || y > H + 30) return;
+    cx.globalAlpha = n.miss ? 0.3 : 1; cx.fillText(LANES[n.lane].e, n.lane * LW + LW / 2, y);
+  });
+  cx.globalAlpha = 1; cx.fillStyle = cssv("--fg") || "#333"; cx.font = "14px sans-serif";
+  LANES.forEach((l, i) => cx.fillText(l.n + " (" + l.k.slice(3) + ")", i * LW + LW / 2, HITY + 40));
+  cx.font = "bold 22px sans-serif"; cx.textAlign = "left"; cx.fillText("점수 " + G.score, 12, 24);
+  cx.textAlign = "right"; cx.fillText(G.combo > 1 ? G.combo + " 콤보" : "", W - 12, 24);
+  if (G.flash && now - G.flashT < 0.5) { cx.textAlign = "center"; cx.font = "bold 28px sans-serif"; cx.fillStyle = cssv("--accent") || "#a33"; cx.fillText(G.flash, W / 2, 280); }
+}
+
+/* 랭킹: 문서 ID 끝부분이 uid라서, 칭호를 붙일 때 거기서 uid를 꺼냅니다. */
+const uidFromId = id => id.split("_").pop();
+function rankRow(r){ return h("li", {}, nameTag(r.uid, r.name), r.name + " — " + r.score + "점 (최대 " + r.maxCombo + "콤보)"); }
+function watchRank(){
+  if (rankUnsub) { rankUnsub(); rankUnsub = null; }
+  ranks = []; renderRank(); $("rank-title").textContent = "전체 랭킹 TOP 10 (" + LVN + ")";
+  if (!fb) return;
+  const F = fb.F;
+  rankUnsub = F.onSnapshot(F.query(F.collection(fb.db, "scores"), F.where("level", "==", LVN)), snap => {
+    ranks = snap.docs.map(d => ({...d.data(), uid:uidFromId(d.id)})).sort((a, b) => b.score - a.score).slice(0, 10); renderRank();
+  }, () => {});
+}
+function renderRank(){
+  const ol = $("rank"); ol.replaceChildren();
+  if (!ranks.length) { ol.append(h("li", {text:"아직 기록이 없습니다."})); return; }
+  ranks.forEach(r => ol.append(rankRow(r)));
+}
+function watchDaily(){
+  if (drankUnsub) { drankUnsub(); drankUnsub = null; }
+  dranks = []; rankDay = kstDay(); renderDaily();
+  $("drank-title").textContent = "오늘의 랭킹 TOP 10 (" + LVN + " · " + rankDay + ")";
+  if (!fb) return;
+  const F = fb.F;
+  drankUnsub = F.onSnapshot(F.query(F.collection(fb.db, "dailyScores"), F.where("day", "==", rankDay), F.where("level", "==", LVN)), snap => {
+    dranks = snap.docs.map(d => ({...d.data(), uid:d.data().uid || uidFromId(d.id)})).sort((a, b) => b.score - a.score).slice(0, 10); renderDaily();
+  }, () => {});
+}
+function renderDaily(){
+  const ol = $("drank"); ol.replaceChildren();
+  if (!dranks.length) { ol.append(h("li", {text:"오늘은 아직 기록이 없습니다. 첫 기록의 주인공이 되어보세요."})); return; }
+  dranks.forEach(r => ol.append(rankRow(r)));
+}
+async function submitScore(){
+  if (!fb || !session) return "로그인하면 점수가 랭킹에 올라갑니다.";
+  const F = fb.F, day = kstDay(), out = [];
+  try {
+    const dref = F.doc(fb.db, "dailyScores", day + "_" + LVN + "_" + session.uid), dold = await F.getDoc(dref);
+    if (!dold.exists() || dold.data().score < G.score) {
+      await F.setDoc(dref, {day, level:LVN, uid:session.uid, name:session.name, score:G.score, maxCombo:G.maxCombo, createdAt:Date.now()});
+      out.push("오늘의 랭킹에 등록했어요!");
+    } else out.push("오늘 최고 기록은 넘지 못했어요.");
+    const ref = F.doc(fb.db, "scores", LVN + "_" + session.uid), old = await F.getDoc(ref);
+    if (!old.exists() || old.data().score < G.score) {
+      await F.setDoc(ref, {level:LVN, name:session.name, score:G.score, maxCombo:G.maxCombo, createdAt:Date.now()});
+      out.push("전체 랭킹에도 등록!");
+    }
+    return out.join(" ");
+  } catch (e) { return failMsg(e, "점수를 올리지 못했습니다."); }
+}
+async function endGame(){
+  G.running = false; clearInterval(sched);
+  const {acc, rank} = gameRank(), res = $("game-result");
+  res.textContent = LVN + " · " + rank + "등급 · " + G.score + "점 · 정확도 " + Math.round(acc * 100) + "% · 최대 " + G.maxCombo + "콤보";
+  $("game-start").disabled = false; $("game-level").disabled = false; $("game-stop").disabled = true; $("game-start").textContent = "다시 하기";
+  res.textContent += " · " + await submitScore();
+}
+function stopGame(){
+  if (!G.running) return;
+  G.running = false; clearInterval(sched); if (ac) ac.suspend();
+  gameReset(); draw(-1);
+  $("game-start").disabled = false; $("game-start").textContent = "다시 하기"; $("game-level").disabled = false; $("game-stop").disabled = true;
+  $("game-result").textContent = "게임을 중단했어요. (기록은 저장되지 않아요)";
+}
+function loop(){
+  if (!G.running) return;
+  const now = ac.currentTime - G.t0, done = gameTick(now);
+  draw(now);
+  if (done) { endGame(); return; }
+  requestAnimationFrame(loop);
+}
+function startGame(){
+  gameReset(); G.running = true; $("game-start").disabled = true; $("game-level").disabled = true; $("game-stop").disabled = false; $("game-result").textContent = "";
+  startAudio(); requestAnimationFrame(loop);
+}
+function press(lane){
+  if (!G.running) return;
+  const now = ac.currentTime - G.t0;
+  if (judge(lane, now)) tone(LANES[lane].f, 0.15, "sine", 0.15, ac.currentTime);
+}
+function initGame(){
+  $("game-start").addEventListener("click", startGame);
+  $("game-stop").addEventListener("click", stopGame);
+  window.addEventListener("keydown", ev => {
+    if (ev.code === "Escape" && G.running) { stopGame(); return; }
+    const i = LANES.findIndex(l => l.k === ev.code), a = document.activeElement;
+    if (i < 0 || !G.running || ev.repeat || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+    ev.preventDefault(); press(i);
+  });
+  cv.addEventListener("pointerdown", ev => { const r = cv.getBoundingClientRect(); press(Math.min(3, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * 4)))); });
+  $("game-level").addEventListener("change", () => {
+    LVN = $("game-level").value; LV = LEVELS[LVN]; $("game-result").textContent = LVN === "VERY SEVERE" ? "⚠ 사람이 할 게 아닙니다. 책임 안 짐." : "";
+    gameReset(); draw(-1); watchRank(); watchDaily();
+  });
+  gameReset(); draw(-1); watchRank(); watchDaily();
+}
+
+/* 화면은 먼저 그리고, Firebase는 그다음에 연결합니다 */
+renderAuth(); renderChapter(); renderApply();
+initGame();
+renderTitleTable(); renderAttMe(); renderAttList();
+/* 자정(한국 시간)이 지나면 새로고침 없이 출석·오늘의 랭킹이 새 날로 넘어갑니다 */
+setInterval(() => {
+  const d = kstDay();
+  if (d !== attDay) { attDay = d; renderAttMe(); renderAttList(); }
+  if (d !== rankDay) watchDaily();
+}, 30000);
+
+async function initFirebase(){
+  if (!configured) return;
+  try {
+    const V = "https://www.gstatic.com/firebasejs/10.12.2/";
+    const [A, Au, F] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
+    const app = A.initializeApp(firebaseConfig);
+    fb = { auth: Au.getAuth(app), db: F.getFirestore(app), Au, F };
+    fbState = "ready";
+    watchAttendance();
+    Au.onAuthStateChanged(fb.auth, user => {
+      session = user ? mkSession(user.uid, user.displayName || user.email.split("@")[0], user.email) : null;
+      renderAuth(); renderApply(); watchApps(); renderAttMe();
+    });
+    watchRank(); watchDaily();
+  } catch (e) {
+    fbState = "failed"; fb = null; setNote("Firebase를 불러오지 못했습니다. 새로고침하거나 광고 차단을 확인해 주세요."); renderApply();
+  }
+}
+initFirebase();
+</script>
+</body>
+</html>
