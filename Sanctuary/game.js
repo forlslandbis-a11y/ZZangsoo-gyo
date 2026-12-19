@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const D = DATA, T = D.tune, R = D.rarity;
+  const D = DATA, T = D.tune, R = D.rarity, SL = D.seal;
   const $ = (s, r = document) => r.querySelector(s);
   const h = (tag, a, ...kids) => {
     const e = document.createElement(tag);
@@ -14,18 +14,19 @@
     return e;
   };
   const RM = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || false;
+  ART.iconSeal = (s = 40) => `<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true"><path d="M24 5 L40 11 V24 C40 34 33 41 24 44 C15 41 8 34 8 24 V11Z" fill="#8F9BB8" stroke="${OUT}" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 12 V36 M15 20 H33" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/><path d="M30 8 L22 24 L27 24 L19 40" fill="none" stroke="#FFC94D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   const inner = s => s.replace(/<svg[^>]*>/, '').replace('</svg>', '');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ---------------- 상태 ---------------- */
   const newPlot = type => ({type, worker: null, acc: 0, startAt: null, ready: false, pending: 0, job: null});
   const fresh = () => ({
-    v: 2, res: Object.assign({}, D.startRes), dishes: {},
+    v: 3, res: Object.assign({}, D.startRes), dishes: {}, seal: {best: 0, auto: false, fast: false}, bless: {atk: 0, hp: 0}, party: D.starters.slice(0, D.seal.partySize), buff: null,
     owned: Object.fromEntries(D.starters.map(id => [id, {lv: 1}])),
     skins: {}, hidden: {}, pity: 0, pray: {stored: 0, last: Date.now()},
     plots: D.plots.map((_, i) => D.startBuild[i] ? newPlot(D.startBuild[i]) : null), muted: false, ever: {}
   });
-  const load = () => { try { const r = JSON.parse(localStorage.getItem(T.saveKey)); if (r && r.v === 2 && r.plots && r.plots.length === D.plots.length) return r; } catch (e) {} return fresh(); };
+  const load = () => { try { const r = JSON.parse(localStorage.getItem(T.saveKey)); if (r && r.v === 3 && r.plots && r.plots.length === D.plots.length) return r; } catch (e) {} return fresh(); };
   let S = load();
   const save = () => { try { localStorage.setItem(T.saveKey, JSON.stringify(S)); } catch (e) {} };
   const now = () => Date.now();
@@ -57,6 +58,8 @@
   const fmtT = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60, p = n => String(n).padStart(2, '0'); return hh ? p(hh) + ':' + p(mm) + ':' + p(ss) : p(mm) + ':' + p(ss); };
   const fmtN = n => { n = Math.floor(n); return n >= 100000 ? Math.round(n / 1000) + 'k' : n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n); };
   const rollQ = rarity => { const a = D.quality[rarity]; let x = Math.random(), s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (x < s) return i + 1; } return a.length; };
+  const avgQ = r => D.quality[r].reduce((s, p, i) => s + p * (i + 1), 0).toFixed(1);
+  const buffTxt = r => [r.buff && r.buff.atk ? '공격 +' + Math.round(r.buff.atk * 100) + '%' : '', r.buff && r.buff.hp ? '체력 +' + Math.round(r.buff.hp * 100) + '%' : ''].filter(Boolean).join(' · ') + ' (품질 배율)';
   const pickW = map => { let x = Math.random(), s = 0, last; for (const k in map) { s += map[k]; last = k; if (x < s) return k; } return last; };
 
   /* ---------------- 소리 ---------------- */
@@ -208,7 +211,8 @@
     if (!S.ever.assigned && !works) t = '밀밭 앞의 + 칸을 눌러 신도를 배치하세요';
     else if (!S.plots.some(p => p && p.type === 'berry') && S.res.wheat >= 60) t = '빈 터(+)를 눌러 딸기 농원을 지어 보세요';
     else if (!S.plots.some(p => p && p.type === 'kitchen') && S.plots.some(p => p && p.type === 'berry')) t = '밀과 딸기를 모아 공동주방을 지어 보세요';
-    else if (templeIdx() < 0 && S.plots.some(p => p && p.type === 'kitchen')) t = '신전을 지으면 요리를 봉헌하고 기도로 보석을 모을 수 있어요';
+    else if (templeIdx() < 0 && S.plots.some(p => p && p.type === 'kitchen')) t = '신전을 지으면 요리를 봉헌하고 기도로 결정을 모을 수 있어요';
+    else if (!S.seal.best) t = '아래 봉인 메뉴에서 짱수의 조각 봉인을 풀어 보세요';
     m.textContent = t; m.classList.toggle('hide', !t);
   }
 
@@ -264,7 +268,7 @@
   }
   function grantBeliever(id) {
     const o = S.owned[id];
-    if (!o) { S.owned[id] = {lv: 1}; return {kind: 'believer', id, isNew: true}; }
+    if (!o) { S.owned[id] = {lv: 1}; if (S.party.length < SL.partySize) S.party.push(id); return {kind: 'believer', id, isNew: true}; }
     if (o.lv < T.maxLv) { o.lv++; return {kind: 'believer', id, isNew: false, lvUp: o.lv}; }
     const g = T.dupRefund[D.believers[id].rarity]; S.res.gem += g; return {kind: 'believer', id, isNew: false, refund: g};
   }
@@ -273,12 +277,14 @@
     if (!bag[id]) { bag[id] = true; return {kind, id, isNew: true}; }
     S.res.gem += 10; return {kind, id, isNew: false, refund: 10};
   }
+  const PITY_FROM = D.rarityOrder.indexOf('hollowed');
+  const hiOdds = (() => { const o = {}, ks = D.rarityOrder.slice(PITY_FROM), t = ks.reduce((s, k) => s + D.gacha.bel[k], 0); ks.forEach(k => { o[k] = D.gacha.bel[k] / t; }); return o; })();
   function pull1() {
     S.pity++; let cat = pickW(D.gacha.cat), forced = false;
     if (S.pity >= T.pityHero) { cat = 'believer'; forced = true; }
     if (cat === 'believer') {
-      let rr = pickW(D.gacha.bel); if (forced) rr = Math.random() < .85 ? 'hero' : 'legend';
-      if (rr === 'hero' || rr === 'legend') S.pity = 0;
+      let rr = pickW(D.gacha.bel); if (forced) rr = pickW(hiOdds);
+      if (D.rarityOrder.indexOf(rr) >= PITY_FROM) S.pity = 0;
       const pool = Object.keys(D.believers).filter(id => D.believers[id].rarity === rr);
       return grantBeliever(pool[Math.floor(Math.random() * pool.length)]);
     }
@@ -314,7 +320,7 @@
 
   /* ---------------- UI 부품 ---------------- */
   const costChips = cost => h('div', {class: 'chips'}, Object.keys(cost).length ? Object.keys(cost).map(k => h('span', {class: 'chip2' + (S.res[k] >= cost[k] ? '' : ' lack'), html: (readyIcon[k] ? readyIcon[k](18) : '') + '<b>' + cost[k] + '</b>'})) : h('span', {class: 'chip2', text: '무료'}));
-  const stars = r => h('span', {class: 'stars', html: [1, 2, 3, 4].map(n => ART.iconStar(n <= R[r].stars, 14)).join('')});
+  const stars = r => h('span', {class: 'stars', html: [1, 2, 3, 4, 5, 6, 7].map(n => ART.iconStar(n <= R[r].stars, 12)).join('')});
   function portrait(id) {
     const a = window.ASSETS && ASSETS.believers && ASSETS.believers[id], r = rar(id);
     const w = h('div', {class: 'pt r-' + D.believers[id].rarity});
@@ -348,7 +354,7 @@
   function workerBlock(n, label) {
     const p = S.plots[n];
     return h('div', {class: 'sec'}, h('h4', {text: label}),
-      p.worker ? belCard(p.worker, {sub: B(p.type).type === 'kitchen' ? '요리 품질: ' + D.believers[p.worker].rarity : '생산 ×' + prodMult(p.worker, p.type).toFixed(2)}) : h('div', {class: 'empty', text: '배치된 신도가 없어요'}),
+      p.worker ? belCard(p.worker, {sub: B(p.type).type === 'kitchen' ? '요리 평균 ★' + avgQ(D.believers[p.worker].rarity) : '생산 ×' + prodMult(p.worker, p.type).toFixed(2)}) : h('div', {class: 'empty', text: '배치된 신도가 없어요'}),
       h('div', {class: 'btns'}, btn(p.worker ? '신도 변경' : '신도 배치', () => openPick(n)), p.worker ? btn('내보내기', () => { if (assign(p.worker, n)) { sfx.back(); refreshSheet(); } else { sfx.nope(); toast('조리 중에는 바꿀 수 없어요'); } }, {kind: 'dark'}) : null));
   }
 
@@ -390,7 +396,7 @@
       const rs = h('div', {class: 'sec'}, h('h4', {text: '레시피'}));
       Object.keys(D.recipes).forEach(rid => {
         const r = D.recipes[rid];
-        rs.append(h('div', {class: 'item'}, h('div', {class: 'ico', html: ART.iconDish(34)}), h('div', {class: 'ct'}, h('div', {class: 'nm', text: r.name}), h('div', {class: 'tt', text: '조리 ' + fmtT(r.time) + ' · 봉헌 시 보석 ' + r.gem + '~'}), costChips(r.cost)),
+        rs.append(h('div', {class: 'item'}, h('div', {class: 'ico', html: ART.iconDish(34)}), h('div', {class: 'ct'}, h('div', {class: 'nm', text: r.name}), h('div', {class: 'tt', text: '조리 ' + fmtT(r.time) + ' · 봉헌 시 결정 ' + r.gem + '~ · 도시락 ' + buffTxt(r)}), costChips(r.cost)),
           btn('조리', () => { const res = startCook(n, rid); if (res === 'ok') { refreshSheet(); } else { sfx.nope(); toast(res === 'need' ? '요리사 신도를 먼저 배치하세요' : res === 'lack' ? '재료가 부족해요' : '이미 조리 중이에요'); } }, {disabled: !!p.job})));
       });
       wrap.append(rs);
@@ -406,20 +412,20 @@
       [['offer', '봉헌'], ['pray', '기도']].forEach(([k, t]) => tabs.append(h('button', {type: 'button', class: 'tab' + (templeTab === k ? ' on' : ''), onclick: () => { templeTab = k; refreshSheet(); }}, t)));
       wrap.append(tabs);
       if (templeTab === 'offer') {
-        wrap.append(h('p', {class: 'desc', text: '요리를 바치면 품질이 높을수록 많은 짱수의 보석을 받아요.'}));
+        wrap.append(h('p', {class: 'desc', text: '요리를 바치면 품질이 높을수록 많은 짱수의 결정을 받아요.'}));
         const dk = Object.keys(S.dishes);
         if (!dk.length) wrap.append(h('div', {class: 'empty', text: '봉헌할 요리가 없어요. 공동주방에서 요리를 만들어 보세요'}));
         dk.sort().forEach(k => {
           const [rid, q] = k.split(':'), g = Math.round(D.recipes[rid].gem * T.qualityMult[q] * T.festivalMult), have = S.dishes[k];
-          wrap.append(h('div', {class: 'item'}, h('div', {class: 'ico', html: ART.iconDish(34)}), h('div', {class: 'ct'}, h('div', {class: 'nm', text: D.recipes[rid].name + ' ★' + q}), h('div', {class: 'tt', text: '보유 ' + have + '개 · 1개당 보석 ' + g})),
-            h('div', {class: 'btns v'}, btn('1개', () => { const x = offer(k, 1); if (x) { sfx.coin(); toast('보석 +' + x); refreshSheet(); } }, {small: true}), have > 1 ? btn('전부', () => { const x = offer(k, have); if (x) { sfx.coin(); toast('보석 +' + x); refreshSheet(); } }, {small: true, kind: 'dark'}) : null)));
+          wrap.append(h('div', {class: 'item'}, h('div', {class: 'ico', html: ART.iconDish(34)}), h('div', {class: 'ct'}, h('div', {class: 'nm', text: D.recipes[rid].name + ' ★' + q}), h('div', {class: 'tt', text: '보유 ' + have + '개 · 1개당 결정 ' + g})),
+            h('div', {class: 'btns v'}, btn('1개', () => { const x = offer(k, 1); if (x) { sfx.coin(); toast('결정 +' + x); refreshSheet(); } }, {small: true}), have > 1 ? btn('전부', () => { const x = offer(k, have); if (x) { sfx.coin(); toast('결정 +' + x); refreshSheet(); } }, {small: true, kind: 'dark'}) : null)));
         });
       } else {
         accrue(); const rate = prayRate(), idle = Object.keys(S.owned).filter(id => where(id) < 0);
-        wrap.append(h('p', {class: 'desc', text: '일하지 않고 쉬는 신도가 자동으로 기도해 보석을 모아요. (최대 ' + T.prayCapHours + '시간분 보관)'}));
-        const stored = h('div', {class: 'big'}); live.push(() => { stored.textContent = '모인 보석 ' + Math.floor(S.pray.stored) + ' · 시간당 ' + rate.toFixed(1); }); live[live.length - 1]();
-        wrap.append(h('div', {class: 'sec'}, stored, btn('보석 받기', () => harvest(n), {disabled: S.pray.stored < 1})));
-        wrap.append(h('div', {class: 'sec'}, h('h4', {text: '기도 중인 신도 (' + idle.length + ')'}), idle.length ? idle.map(id => belCard(id, {sub: '시간당 보석 ' + (rar(id).pray * lvMult(id)).toFixed(1)})) : h('div', {class: 'empty', text: '모든 신도가 일하는 중이에요'})));
+        wrap.append(h('p', {class: 'desc', text: '일하지 않고 쉬는 신도가 자동으로 기도해 결정을 모아요. (최대 ' + T.prayCapHours + '시간분 보관)'}));
+        const stored = h('div', {class: 'big'}); live.push(() => { stored.textContent = '모인 결정 ' + Math.floor(S.pray.stored) + ' · 시간당 ' + rate.toFixed(1); }); live[live.length - 1]();
+        wrap.append(h('div', {class: 'sec'}, stored, btn('결정 받기', () => harvest(n), {disabled: S.pray.stored < 1})));
+        wrap.append(h('div', {class: 'sec'}, h('h4', {text: '기도 중인 신도 (' + idle.length + ')'}), idle.length ? idle.map(id => belCard(id, {sub: '시간당 결정 ' + (rar(id).pray * lvMult(id)).toFixed(1)})) : h('div', {class: 'empty', text: '모든 신도가 일하는 중이에요'})));
       }
       return wrap;
     });
@@ -428,10 +434,10 @@
     const p = S.plots[n], b = B(p.type);
     openSheet('신도 배치 · ' + b.name, () => {
       const wrap = h('div', {class: 'col'});
-      const ids = Object.keys(S.owned).sort((a, c) => ['legend', 'hero', 'rare', 'common'].indexOf(D.believers[a].rarity) - ['legend', 'hero', 'rare', 'common'].indexOf(D.believers[c].rarity));
+      const ids = Object.keys(S.owned).sort((a, c) => D.rarityOrder.indexOf(D.believers[c].rarity) - D.rarityOrder.indexOf(D.believers[a].rarity));
       ids.forEach(id => {
         const at = where(id), here = at === n, lockedAt = at >= 0 && locked(at);
-        const sub = b.type === 'farm' ? h('span', {text: '예상 수확 ' + Math.max(1, Math.round(b.base * prodMult(id, p.type))) + (D.believers[id].spec === specKey(p.type) ? ' (특기!)' : '') + (at >= 0 && !here ? ' · ' + B(S.plots[at].type).name + '에서 이동' : '')}) : h('span', {text: '요리 품질 ' + (D.believers[id].rarity === 'common' ? '보통' : D.believers[id].rarity === 'rare' ? '좋음' : D.believers[id].rarity === 'hero' ? '매우 좋음' : '최상') + (D.believers[id].spec === 'kitchen' ? ' (특기!)' : '')});
+        const sub = b.type === 'farm' ? h('span', {text: '예상 수확 ' + Math.max(1, Math.round(b.base * prodMult(id, p.type))) + (D.believers[id].spec === specKey(p.type) ? ' (특기!)' : '') + (at >= 0 && !here ? ' · ' + B(S.plots[at].type).name + '에서 이동' : '')}) : h('span', {text: '요리 평균 ★' + avgQ(D.believers[id].rarity) + (D.believers[id].spec === 'kitchen' ? ' (특기!)' : '')});
         wrap.append(belCard(id, {sub, dim: lockedAt || here, onclick: () => { if (here) { sfx.pop(); return; } if (assign(id, n)) { sfx.assign(); buzz(); closeSheet(); } else { sfx.nope(); toast('조리 중인 신도는 옮길 수 없어요'); } }, right: here ? h('span', {class: 'tag', text: '배치됨'}) : lockedAt ? h('span', {class: 'tag', text: '조리 중'}) : null}));
       });
       return wrap;
@@ -440,7 +446,7 @@
   function openBelievers() {
     openSheet('신도', () => {
       const wrap = h('div', {class: 'col'}), owned = Object.keys(S.owned), total = Object.keys(D.believers).length;
-      wrap.append(h('p', {class: 'desc', text: '보유 ' + owned.length + ' / ' + total + ' · 쉬는 신도는 자동으로 기도해요 (시간당 보석 ' + prayRate().toFixed(1) + ')'}));
+      wrap.append(h('p', {class: 'desc', text: '보유 ' + owned.length + ' / ' + total + ' · 쉬는 신도는 자동으로 기도해요 (시간당 결정 ' + prayRate().toFixed(1) + ')'}));
       owned.forEach(id => { const at = where(id); wrap.append(belCard(id, {sub: at >= 0 ? B(S.plots[at].type).name + '에서 일하는 중' : templeIdx() >= 0 ? '쉬는 중 (기도)' : '쉬는 중'})); });
       return wrap;
     });
@@ -461,17 +467,17 @@
     openSheet('뽑기 · 짱수의 부름', () => {
       const wrap = h('div', {class: 'col'}), left = Math.max(0, T.pityHero - S.pity);
       wrap.append(h('div', {class: 'banner'}, h('div', {class: 'bt', text: '짱수의 부름'}), h('div', {class: 'bs', text: '신도 · 스킨 · 히든 아이템'})),
-        h('div', {class: 'sec'}, h('div', {class: 'big', text: '영웅 이상 확정까지 ' + left + '회'}), bar((T.pityHero - left) / T.pityHero * 100)),
-        h('div', {class: 'btns'}, btn('1회  💎' + T.gachaCost, () => doPull(1), {disabled: S.res.gem < T.gachaCost}), btn('10회  💎' + T.gachaCost10, () => doPull(10), {disabled: S.res.gem < T.gachaCost10})),
+        h('div', {class: 'sec'}, h('div', {class: 'big', text: '할로우드 이상 확정까지 ' + left + '회'}), bar((T.pityHero - left) / T.pityHero * 100)),
+        h('div', {class: 'btns'}, btn('1회  🔮' + T.gachaCost, () => doPull(1), {disabled: S.res.gem < T.gachaCost}), btn('10회  🔮' + T.gachaCost10, () => doPull(10), {disabled: S.res.gem < T.gachaCost10})),
         h('div', {class: 'sec'}, h('h4', {text: '확률'}),
           h('div', {class: 'rates'}, '신도 ' + Math.round(D.gacha.cat.believer * 100) + '% · 스킨 ' + Math.round(D.gacha.cat.skin * 100) + '% · 히든 ' + Math.round(D.gacha.cat.hidden * 100) + '%'),
-          h('div', {class: 'rates'}, '신도 중: ' + Object.keys(D.gacha.bel).map(k => R[k].name + ' ' + (D.gacha.bel[k] * 100).toFixed(0) + '%').join(' · ')),
-          h('div', {class: 'rates sm', text: '신도 중복 시 레벨업(최대 Lv.' + T.maxLv + '), 최대 레벨이면 보석 환급. 보석이 부족하면 요리를 봉헌하거나 신도를 쉬게 해 기도로 모으세요.'})));
+          h('div', {class: 'rates'}, '신도 중: ' + Object.keys(D.gacha.bel).map(k => R[k].name + ' ' + (D.gacha.bel[k] * 100).toFixed(1) + '%').join(' · ')),
+          h('div', {class: 'rates sm', text: '신도 중복 시 레벨업(최대 Lv.' + T.maxLv + '), 최대 레벨이면 결정 환급. 결정이 부족하면 요리를 봉헌하거나 신도를 쉬게 해 기도로 모으세요.'})));
       return wrap;
     });
   }
   function doPull(n) {
-    const res = pull(n); if (!res) { sfx.nope(); toast('보석이 부족해요'); return; }
+    const res = pull(n); if (!res) { sfx.nope(); toast('결정이 부족해요'); return; }
     sfx.gacha(); showResults(res); refreshSheet();
   }
   function showResults(list) {
@@ -479,8 +485,8 @@
     const grid = h('div', {class: 'rgrid n' + list.length});
     list.forEach((r, i) => {
       let name, sub, cls = '', art;
-      if (r.kind === 'believer') { const b = D.believers[r.id]; name = b.name; sub = R[b.rarity].name + (r.isNew ? ' · NEW' : r.lvUp ? ' · Lv.' + r.lvUp : ' · 환급 💎' + r.refund); cls = 'r-' + b.rarity; art = portrait(r.id); }
-      else { const src = r.kind === 'skin' ? D.skins : D.hidden; name = src[r.id].name; sub = (r.kind === 'skin' ? '스킨' : '히든') + (r.isNew ? ' · NEW' : ' · 환급 💎' + r.refund); cls = r.kind === 'hidden' ? 'r-legend' : 'r-rare'; art = h('div', {class: 'pt sq', html: ART.iconGem(40)}); }
+      if (r.kind === 'believer') { const b = D.believers[r.id]; name = b.name; sub = R[b.rarity].name + (r.isNew ? ' · NEW' : r.lvUp ? ' · Lv.' + r.lvUp : ' · 환급 🔮' + r.refund); cls = 'r-' + b.rarity; art = portrait(r.id); }
+      else { const src = r.kind === 'skin' ? D.skins : D.hidden; name = src[r.id].name; sub = (r.kind === 'skin' ? '스킨' : '히든') + (r.isNew ? ' · NEW' : ' · 환급 🔮' + r.refund); cls = r.kind === 'hidden' ? 'r-paragon' : 'r-relic'; art = h('div', {class: 'pt sq', html: ART.iconGem(40)}); }
       const c = h('div', {class: 'rc ' + cls}, art, h('div', {class: 'nm', text: name}), h('div', {class: 'tt', text: sub}));
       c.style.animationDelay = (i * 110) + 'ms'; grid.append(c);
     });
@@ -490,12 +496,235 @@
     openSheet('시연 도구', () => h('div', {class: 'col'},
       h('p', {class: 'desc', text: '테스트용 도구예요. 정식 버전에서는 지우세요.'}),
       h('div', {class: 'btns wrapb'},
-        btn('보석 +500', () => { S.res.gem += 500; shown.gem = S.res.gem; save(); refreshHUD(); }),
+        btn('결정 +5000', () => { S.res.gem += 5000; shown.gem = S.res.gem; save(); refreshHUD(); }),
+        btn('결정 +500', () => { S.res.gem += 500; shown.gem = S.res.gem; save(); refreshHUD(); }),
         btn('밀·딸기·우유 +300', () => { ['wheat', 'berry', 'milk'].forEach(k => { S.res[k] += 300; shown[k] = S.res[k]; }); save(); refreshHUD(); }),
+        btn('봉인 +10단계', () => { S.seal.best = Math.min(SL.maxStage, S.seal.best + 10); save(); refreshSheet(); toast('봉인 ' + S.seal.best + '단계까지 해제'); }),
+        btn('봉인 +100단계', () => { S.seal.best = Math.min(SL.maxStage, S.seal.best + 100); save(); refreshSheet(); toast('봉인 ' + S.seal.best + '단계까지 해제'); }),
         btn('시간 +1시간', () => { shiftTime(3600000); toast('1시간이 지났어요'); refreshSheet(); }),
         btn('시간 +6시간', () => { shiftTime(6 * 3600000); toast('6시간이 지났어요'); refreshSheet(); }),
         btn('모든 신도 지급', () => { Object.keys(D.believers).forEach(id => { if (!S.owned[id]) S.owned[id] = {lv: 1}; }); save(); refreshSheet(); toast('전원 지급'); }),
         btn('처음부터 다시', () => { if (confirm('저장 데이터를 지우고 처음부터 시작할까요?')) { try { localStorage.removeItem(T.saveKey); } catch (e) {} location.reload(); } }, {kind: 'dark'}))));
+  }
+
+  /* ---------------- 짱수의 조각 · 봉인 해제 (전투) ---------------- */
+  const sealPow = id => R[D.believers[id].rarity].power * lvMult(id);
+  const bless = k => Math.pow(SL.bless[k].eff, S.bless[k]);
+  const blessCost = k => Math.ceil(SL.bless[k].base * Math.pow(SL.bless[k].costGrow, S.bless[k]));
+  const buffOn = () => !!(S.buff && S.buff.left > 0);
+  const buffM = k => 1 + (buffOn() ? (S.buff[k] || 0) : 0);
+  const unitOf = id => ({
+    id, name: D.believers[id].name, rarity: D.believers[id].rarity,
+    maxHp: Math.max(1, Math.round(SL.unit.hp * sealPow(id) * bless('hp') * buffM('hp'))),
+    atk: Math.max(1, Math.round(SL.unit.atk * sealPow(id) * bless('atk') * buffM('atk')))
+  });
+  const enemyScale = k => 1 + SL.growth * (k - 1);
+  const isBoss = k => k % SL.boss.every === 0;
+  const enemyOf = k => {
+    const e = enemyScale(k), b = isBoss(k);
+    return {name: b ? '봉인수호자 #' + k : '봉인의 그림자 #' + k, boss: b,
+      maxHp: Math.max(1, Math.round(SL.enemy.hp * e * (b ? SL.boss.hp : 1))), atk: Math.max(1, Math.round(SL.enemy.atk * e * (b ? SL.boss.atk : 1)))};
+  };
+  const strongFirst = (a, c) => sealPow(c) - sealPow(a);
+  const partyIds = () => {
+    S.party = S.party.filter(id => S.owned[id]).slice(0, SL.partySize);
+    if (!S.party.length) S.party = Object.keys(S.owned).sort(strongFirst).slice(0, SL.partySize);
+    return S.party;
+  };
+  const nextStage = () => Math.min(SL.maxStage, S.seal.best + 1);
+
+  /* 예상 결과: 무작위 없이 평균값으로 돌려 봅니다 (적은 앞줄부터 때림) */
+  function simulate(k, ids) {
+    const us = ids.map(id => { const u = unitOf(id); u.hp = u.maxHp; return u; }), en = enemyOf(k), maxTot = us.reduce((s, u) => s + u.maxHp, 0);
+    let hp = en.maxHp;
+    for (let r = 1; r <= SL.maxRounds; r++) {
+      hp -= us.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0);
+      if (hp <= 0) return {win: true, rounds: r, left: us.reduce((s, u) => s + u.hp, 0) / maxTot};
+      const t = us.find(u => u.hp > 0); if (!t) break;
+      t.hp = Math.max(0, t.hp - en.atk);
+      if (us.every(u => u.hp <= 0)) break;
+    }
+    return {win: false, rounds: SL.maxRounds, left: 0};
+  }
+
+  function sealRewardOf(k) {
+    const boss = isBoss(k), m = boss ? SL.reward.bossMult : 1, rw = SL.reward;
+    const res = {}; ['wheat', 'berry', 'milk'].forEach(r => { res[r] = Math.round((rw.resBase + rw.resPer * k) * m); });
+    return {gem: Math.round((rw.gemBase + rw.gemPer * k) * m), res, boss};
+  }
+  const resultLine = r => {
+    if (r.kind === 'believer') { const b = D.believers[r.id]; return '🙏 ' + b.name + ' (' + R[b.rarity].name + ') ' + (r.isNew ? 'NEW!' : r.lvUp ? 'Lv.' + r.lvUp : '환급 🔮' + r.refund); }
+    const src = r.kind === 'skin' ? D.skins : D.hidden; return (r.kind === 'skin' ? '🎨 스킨 · ' : '🎁 히든 · ') + src[r.id].name + (r.isNew ? ' NEW!' : ' (중복 환급 🔮' + r.refund + ')');
+  };
+  function sealGrant(k, review) {
+    const rw = sealRewardOf(k), mul = review ? SL.review : 1, lines = [];
+    const gem = Math.max(1, Math.round(rw.gem * mul)); S.res.gem += gem; lines.push('🔮 결정 +' + fmtN(gem));
+    const parts = []; ['wheat', 'berry', 'milk'].forEach(r => { const a = Math.max(1, Math.round(rw.res[r] * mul)); S.res[r] += a; parts.push(D.res[r] + ' +' + fmtN(a)); }); lines.push(parts.join(' · '));
+    if (!review) {
+      if (rw.boss) lines.push('🧩 짱수의 조각 #' + (k / SL.boss.every) + ' 회수!');
+      if (k % 100 === 0) {
+        const cat = Math.random() < .5 ? 'skin' : 'hidden', src = cat === 'skin' ? D.skins : D.hidden, ids = Object.keys(src);
+        lines.push(resultLine(grantItem(cat, ids[Math.floor(Math.random() * ids.length)])));
+        const bonus = 100 + Math.round(k / 5); S.res.gem += bonus; lines.push('🔮 100단계 보너스 +' + bonus);
+      }
+      if (k % 1000 === 0 || k === SL.maxStage) {
+        const rr = k === SL.maxStage ? 'eldritch' : pickW(SL.reward.big1000), pool = Object.keys(D.believers).filter(id => D.believers[id].rarity === rr);
+        lines.push(resultLine(grantBeliever(pool[Math.floor(Math.random() * pool.length)])));
+      }
+      if (k === SL.maxStage) lines.push('✨ 짱수의 조각이 모두 모였다. 3차 휴면기가 끝난다…');
+    }
+    Object.keys(S.res).forEach(r => { shown[r] = S.res[r]; });
+    return lines;
+  }
+
+  let bt = null, btTimer = 0, btUI = null, sealTab = 'fight';
+  const stopBattle = () => { clearInterval(btTimer); btTimer = 0; };
+  function startBattle(review) {
+    const stage = review ? Math.max(1, S.seal.best) : nextStage(); if (!review && S.seal.best >= SL.maxStage) return false;
+    const ids = partyIds(); if (!ids.length) return false;
+    const en = enemyOf(stage); en.hp = en.maxHp;
+    bt = {stage, review: !!review, units: ids.map(id => { const u = unitOf(id); u.hp = u.maxHp; return u; }), enemy: en, round: 0, over: false, win: false, last: null, lines: []};
+    return true;
+  }
+  function endBattle(win, timeout) {
+    bt.over = true; bt.win = win; bt.timeout = !!timeout;
+    if (win) {
+      if (!bt.review) S.seal.best = Math.max(S.seal.best, bt.stage);
+      bt.lines = sealGrant(bt.stage, bt.review);
+      if (buffOn()) { S.buff.left--; if (S.buff.left <= 0) S.buff = null; }
+    }
+    save(); refreshHUD();
+  }
+  function battleRound() {
+    if (!bt || bt.over) return;
+    bt.round++;
+    const dealt = bt.units.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0), dmg = Math.max(1, Math.round(dealt * (0.9 + Math.random() * 0.2)));
+    bt.enemy.hp = Math.max(0, bt.enemy.hp - dmg); bt.last = {dmg, taken: 0, target: ''};
+    if (bt.enemy.hp <= 0) { endBattle(true); return; }
+    const alive = bt.units.filter(u => u.hp > 0), tgt = alive[Math.floor(Math.random() * alive.length)];
+    const ed = Math.max(1, Math.round(bt.enemy.atk * (0.9 + Math.random() * 0.2)));
+    tgt.hp = Math.max(0, tgt.hp - ed); bt.last.taken = ed; bt.last.target = tgt.name;
+    if (bt.units.every(u => u.hp <= 0)) endBattle(false); else if (bt.round >= SL.maxRounds) endBattle(false, true);
+  }
+  function paintBattle() {
+    if (!bt || !btUI) return;
+    const e = bt.enemy; btUI.eBar.style.width = clamp(e.hp / e.maxHp * 100, 0, 100) + '%';
+    btUI.eTxt.textContent = fmtN(e.hp) + ' / ' + fmtN(e.maxHp) + ' · 공격 ' + fmtN(e.atk);
+    bt.units.forEach((u, i) => { const r = btUI.units[i]; if (!r) return; r.bar.style.width = clamp(u.hp / u.maxHp * 100, 0, 100) + '%'; r.txt.textContent = fmtN(u.hp) + '/' + fmtN(u.maxHp); r.box.classList.toggle('dead', u.hp <= 0); });
+    btUI.log.textContent = !bt.last ? '전투 준비…' : '아군 ' + fmtN(bt.last.dmg) + ' 피해!' + (bt.last.taken ? '  ' + bt.last.target + ' ' + fmtN(bt.last.taken) + ' 피해' : '') + '  (라운드 ' + bt.round + '/' + SL.maxRounds + ')';
+  }
+  function runBattle() { stopBattle(); btTimer = setInterval(btStep, S.seal.fast ? 80 : 420); }
+  function btStep() {
+    if (!bt || bt.over) { stopBattle(); return; }
+    if (!btUI || !btUI.arena.isConnected) { stopBattle(); bt = null; return; }
+    battleRound(); paintBattle();
+    if (bt.over) { stopBattle(); onBattleEnd(); }
+  }
+  function onBattleEnd() {
+    if (bt.win) { sfx.build(); buzz(); } else sfx.nope();
+    refreshSheet();
+    if (bt.win && S.seal.auto && (bt.review || S.seal.best < SL.maxStage)) {
+      const rev = bt.review;
+      setTimeout(() => { if (bt && bt.over && bt.win && S.seal.auto && cur && sealTab === 'fight' && $('#btArena')) { startBattle(rev); refreshSheet(); runBattle(); } }, S.seal.fast ? 350 : 900);
+    }
+  }
+  function eatDish(key) {
+    const [rid, q] = key.split(':'), r = D.recipes[rid]; if (!S.dishes[key]) return false;
+    const m = T.qualityMult[q], b = {left: SL.buffStages, name: r.name + ' ★' + q, atk: (r.buff.atk || 0) * m, hp: (r.buff.hp || 0) * m};
+    S.dishes[key]--; if (S.dishes[key] <= 0) delete S.dishes[key]; S.buff = b; save(); return b;
+  }
+  function buyBless(k, n) {
+    let c = 0; while (c < n && S.res.gem >= blessCost(k)) { S.res.gem -= blessCost(k); S.bless[k]++; c++; }
+    if (c) { shown.gem = S.res.gem; save(); refreshHUD(); } return c;
+  }
+  const pct = v => '+' + Math.round(v * 100) + '%';
+  const buffStr = b => [b.atk ? '공격 ' + pct(b.atk) : '', b.hp ? '체력 ' + pct(b.hp) : ''].filter(Boolean).join(' · ');
+
+  function sealHeader() {
+    const k = nextStage(), done = S.seal.best >= SL.maxStage;
+    return h('div', {class: 'banner sealb'}, h('div', {class: 'bt', text: done ? '모든 봉인 해제!' : '봉인 ' + k.toLocaleString() + ' / ' + SL.maxStage.toLocaleString()}),
+      h('div', {class: 'bs', text: '해제 ' + S.seal.best.toLocaleString() + '단계 (' + (S.seal.best / SL.maxStage * 100).toFixed(2) + '%) · 조각 ' + Math.floor(S.seal.best / SL.boss.every).toLocaleString() + '개 회수'}));
+  }
+  function arenaView() {
+    const e = bt.enemy, eBar = h('i'), eTxt = h('div', {class: 'tt'}), log = h('div', {class: 'btlog'});
+    const arena = h('div', {class: 'arena', id: 'btArena'},
+      h('div', {class: 'ebox' + (e.boss ? ' boss' : '')}, h('div', {class: 'nm', text: (e.boss ? '👁 ' : '') + e.name + (bt.review ? ' (복습)' : '')}), h('div', {class: 'hpbar'}, eBar), eTxt));
+    const row = h('div', {class: 'urow'}); btUI = {arena, eBar, eTxt, log, units: []};
+    bt.units.forEach(u => {
+      const bar = h('i'), txt = h('div', {class: 'tt'}), r = R[u.rarity];
+      const box = h('div', {class: 'ubox r-' + u.rarity}, h('div', {class: 'uic', html: ART.portraitSvg(r.color, r.color2)}), h('div', {class: 'nm', text: u.name}), h('div', {class: 'hpbar sm'}, bar), txt, h('div', {class: 'tt', text: '공격 ' + fmtN(u.atk)}));
+      row.append(box); btUI.units.push({box, bar, txt});
+    });
+    arena.append(row, log); paintBattle(); return arena;
+  }
+  function dishSection() {
+    const dk = Object.keys(S.dishes), sec = h('div', {class: 'sec'}, h('h4', {text: '도시락 (전투 버프)'}));
+    sec.append(h('div', {class: 'tt', text: buffOn() ? '적용 중: ' + S.buff.name + ' — ' + buffStr(S.buff) + ' · 남은 승리 ' + S.buff.left + '회' : '요리를 먹으면 ' + SL.buffStages + '번 승리할 때까지 전투 능력치가 올라가요. (새로 먹으면 덮어씀)'}));
+    if (!dk.length) sec.append(h('div', {class: 'empty', text: '요리가 없어요. 공동주방에서 만들어 보세요'}));
+    dk.sort().forEach(k => {
+      const [rid, q] = k.split(':'), r = D.recipes[rid], m = T.qualityMult[q];
+      sec.append(h('div', {class: 'item'}, h('div', {class: 'ico', html: ART.iconDish(34)}), h('div', {class: 'ct'}, h('div', {class: 'nm', text: r.name + ' ★' + q + ' ×' + S.dishes[k]}), h('div', {class: 'tt', text: buffStr({atk: (r.buff.atk || 0) * m, hp: (r.buff.hp || 0) * m})})),
+        btn('먹기', () => { eatDish(k); sfx.assign(); toast('도시락 효과 적용!'); refreshSheet(); }, {small: true})));
+    });
+    return sec;
+  }
+  function sealFight() {
+    const wrap = h('div', {class: 'col'}), ids = partyIds(), k = nextStage(), done = S.seal.best >= SL.maxStage;
+    wrap.append(sealHeader());
+    if (bt) {
+      wrap.append(arenaView());
+      if (bt.over) {
+        wrap.append(h('div', {class: 'sec ' + (bt.win ? 'win' : 'lose')}, h('div', {class: 'big', text: bt.win ? (bt.review ? '복습 승리!' : '봉인 ' + bt.stage.toLocaleString() + ' 해제!') : (bt.timeout ? '시간 초과… 패배' : '전멸… 패배')}),
+          bt.win ? bt.lines.map(l => h('div', {class: 'tt', text: l})) : h('div', {class: 'tt', text: '가호를 강화하거나 파티·도시락을 바꿔 다시 도전해 보세요.'})));
+        wrap.append(h('div', {class: 'btns'}, bt.win && !bt.review && S.seal.best < SL.maxStage ? btn('다음 봉인 도전', () => { startBattle(false); refreshSheet(); runBattle(); }) : btn('다시 도전', () => { startBattle(bt.review); refreshSheet(); runBattle(); }), btn('닫기', () => { bt = null; refreshSheet(); }, {kind: 'dark'})));
+      } else wrap.append(h('div', {class: 'btns'}, btn('전투 중단', () => { stopBattle(); bt = null; refreshSheet(); }, {kind: 'dark'})));
+    } else {
+      const en = enemyOf(k), tot = ids.map(unitOf), hp = tot.reduce((s, u) => s + u.maxHp, 0), atk = tot.reduce((s, u) => s + u.atk, 0), sim = simulate(k, ids);
+      const verdict = sim.win ? (sim.left >= .4 ? '유리 👍' : '박빙 ⚠') : '불리 💀';
+      wrap.append(h('div', {class: 'sec'}, h('h4', {text: done ? '다음 봉인이 없습니다' : (en.boss ? '👁 ' : '') + en.name}),
+        h('div', {class: 'tt', text: '적 강도 ×' + enemyScale(k).toFixed(1) + ' (단계마다 +' + Math.round(SL.growth * 100) + '%) · 체력 ' + fmtN(en.maxHp) + ' · 공격 ' + fmtN(en.atk)}),
+        h('div', {class: 'tt', text: '우리 파티(' + ids.length + '명) 체력 ' + fmtN(hp) + ' · 공격/라운드 ' + fmtN(atk)}),
+        done ? null : h('div', {class: 'big', text: '예상 결과: ' + verdict})));
+      const rw = sealRewardOf(k); wrap.append(h('div', {class: 'sec'}, h('h4', {text: '클리어 보상'}), h('div', {class: 'tt', text: '🔮 ' + fmtN(rw.gem) + ' · 밀/딸기/우유 ' + fmtN(rw.res.wheat) + (rw.boss ? ' · 🧩 짱수의 조각' : '') + (k % 100 === 0 ? ' · 스킨/히든' : '') + (k % 1000 === 0 || k === SL.maxStage ? ' · 신도 확정(패러곤 이상)' : '')})));
+      wrap.append(h('div', {class: 'btns'}, btn(done ? '모두 해제함' : '봉인 해제 도전', () => { if (startBattle(false)) { refreshSheet(); runBattle(); } }, {disabled: done}),
+        S.seal.best > 0 ? btn('복습 (보상 ' + Math.round(SL.review * 100) + '%)', () => { if (startBattle(true)) { refreshSheet(); runBattle(); } }, {kind: 'dark'}) : null));
+    }
+    wrap.append(h('div', {class: 'btns'},
+      btn('자동 진행: ' + (S.seal.auto ? 'ON' : 'OFF'), () => { S.seal.auto = !S.seal.auto; save(); refreshSheet(); if (S.seal.auto && bt && bt.over && bt.win) onBattleEnd(); }, {kind: S.seal.auto ? 'gold' : 'dark', small: true}),
+      btn('속도: ' + (S.seal.fast ? '빠르게' : '보통'), () => { S.seal.fast = !S.seal.fast; save(); if (bt && !bt.over) runBattle(); refreshSheet(); }, {kind: 'dark', small: true})));
+    if (!bt || bt.over) wrap.append(dishSection());
+    return wrap;
+  }
+  function sealBless() {
+    const wrap = h('div', {class: 'col'});
+    wrap.append(h('p', {class: 'desc', text: '짱수의 결정으로 파티 전원을 영구 강화해요. 레벨이 오를수록 효과는 ×' + SL.bless.atk.eff + '배씩 복리로, 비용도 ×' + SL.bless.atk.costGrow + '배씩 늘어나요.'}));
+    ['atk', 'hp'].forEach(k => {
+      const c = blessCost(k);
+      wrap.append(h('div', {class: 'sec'}, h('div', {class: 'nm', text: SL.bless[k].name + ' Lv.' + S.bless[k]}), h('div', {class: 'tt', text: '현재 ' + (k === 'atk' ? '공격' : '체력') + ' ×' + bless(k).toFixed(2) + ' → 다음 레벨 ×' + (bless(k) * SL.bless[k].eff).toFixed(2)}),
+        h('div', {class: 'btns'}, btn('+1  🔮' + fmtN(c), () => { if (buyBless(k, 1)) { sfx.coin(); refreshSheet(); } else { sfx.nope(); toast('결정이 부족해요'); } }, {disabled: S.res.gem < c}),
+          btn('+10', () => { const n = buyBless(k, 10); if (n) { sfx.coin(); toast(SL.bless[k].name + ' +' + n); refreshSheet(); } else { sfx.nope(); toast('결정이 부족해요'); } }, {kind: 'dark', disabled: S.res.gem < c}))));
+    });
+    return wrap;
+  }
+  function sealParty() {
+    const wrap = h('div', {class: 'col'}), ids = partyIds();
+    wrap.append(h('p', {class: 'desc', text: '출전 파티는 최대 ' + SL.partySize + '명이에요. 일하거나 기도 중인 신도도 전투에 나갈 수 있어요.'}));
+    wrap.append(h('div', {class: 'btns'}, btn('자동 편성 (최강 ' + SL.partySize + '명)', () => { S.party = Object.keys(S.owned).sort(strongFirst).slice(0, SL.partySize); save(); sfx.assign(); refreshSheet(); }, {kind: 'dark', small: true})));
+    Object.keys(S.owned).sort(strongFirst).forEach(id => {
+      const on = ids.includes(id), u = unitOf(id);
+      wrap.append(belCard(id, {sub: '체력 ' + fmtN(u.maxHp) + ' · 공격 ' + fmtN(u.atk), dim: false,
+        right: btn(on ? '해제' : '출전', () => { if (on) { if (S.party.length <= 1) { sfx.nope(); toast('최소 1명은 출전해야 해요'); return; } S.party = S.party.filter(x => x !== id); } else { if (S.party.length >= SL.partySize) { sfx.nope(); toast('파티가 가득 찼어요'); return; } S.party.push(id); } save(); sfx.assign(); refreshSheet(); }, {small: true, kind: on ? 'dark' : 'gold'})}));
+    });
+    return wrap;
+  }
+  function openSeal() {
+    stopBattle(); bt = null; sealTab = 'fight';
+    openSheet('짱수의 조각 · 봉인 해제', () => {
+      const wrap = h('div', {class: 'col'}), tabs = h('div', {class: 'tabs'});
+      [['fight', '전투'], ['bless', '가호'], ['party', '파티']].forEach(([k, t]) => tabs.append(h('button', {type: 'button', class: 'tab' + (sealTab === k ? ' on' : ''), onclick: () => { if (k !== sealTab) { stopBattle(); bt = null; sealTab = k; refreshSheet(); } }}, t)));
+      wrap.append(tabs, sealTab === 'fight' ? sealFight() : sealTab === 'bless' ? sealBless() : sealParty());
+      return wrap;
+    });
   }
 
   /* ---------------- 입력 ---------------- */
@@ -522,6 +751,7 @@
   });
   press($('#navBel'), () => { audio(); openBelievers(); });
   press($('#navDraw'), () => { audio(); openGacha(); });
+  press($('#navSeal'), () => { audio(); openSeal(); });
   press($('#navBook'), () => { audio(); openCodex(); });
   press($('#gearBtn'), () => { audio(); openDebug(); });
   press($('#sheetClose'), () => { sfx.back(); closeSheet(); });
@@ -530,8 +760,8 @@
   function paintSnd() { $('#sndBtn').innerHTML = ART.iconSound(!S.muted); $('#sndBtn').setAttribute('aria-pressed', String(S.muted)); $('#sndBtn').setAttribute('aria-label', S.muted ? '소리 켜기' : '소리 끄기'); }
   ['wheat', 'berry', 'milk', 'gem'].forEach(r => { $('#ico_' + r).innerHTML = readyIcon[r](38); });
   $('#backBtn').innerHTML = ART.iconBack(); $('#gearBtn').innerHTML = ART.iconGear(24); $('#closeIco').innerHTML = ART.iconClose(20);
-  $('#navBuildIco').innerHTML = ART.iconBuild(38); $('#navBelIco').innerHTML = ART.iconUsers(38); $('#navDrawIco').innerHTML = ART.iconDraw(38); $('#navBookIco').innerHTML = ART.iconBook(38);
-  $('#pface').innerHTML = ART.portraitSvg(R.common.color, R.common.color2);
+  $('#navBuildIco').innerHTML = ART.iconBuild(38); $('#navBelIco').innerHTML = ART.iconUsers(38); $('#navDrawIco').innerHTML = ART.iconDraw(38); $('#navBookIco').innerHTML = ART.iconBook(38); $('#navSealIco').innerHTML = ART.iconSeal(38);
+  $('#pface').innerHTML = ART.portraitSvg(R.ashen.color, R.ashen.color2);
   $('#sheetClose').setAttribute('aria-label', '닫기');
   paintSnd(); applyCam();
 
@@ -545,5 +775,5 @@
   requestAnimationFrame(loop);
 
   /* 테스트/교체 작업용 */
-  window.__game = {S: () => S, D, build, assign, harvest, startCook, offer, pull, shiftTime, tick, accrue, prayRate, prodMult, where, openBuild, openKitchen, openTemple, openGacha, openCodex, openBelievers, openPick, openFarm, closeSheet, shown};
+  window.__game = {S: () => S, D, startBattle, battleRound, sealRewardOf, simulate, enemyOf, unitOf, buyBless, eatDish, openSeal, sealGrant, bt: () => bt, build, assign, harvest, startCook, offer, pull, shiftTime, tick, accrue, prayRate, prodMult, where, openBuild, openKitchen, openTemple, openGacha, openCodex, openBelievers, openPick, openFarm, closeSheet, shown};
 })();
