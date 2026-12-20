@@ -8,7 +8,8 @@
  * ========================================================== */
 window.ASSETS = {
   believers: {
-    // laon: {portrait: null, sprite: null},
+    // 마을에 서 있는 작은 전신(sprite)은 3D 변환 뒤에 추가 예정
+    test_eldritch: {portrait: 'img/seventh_prank.png'},   // 일곱번째 장난 (원본은 img/seventh_prank_restored.png)
   },
   buildings: {
     // wheat: 'img/b_wheat.png', berry: 'img/b_berry.png', ranch: 'img/b_ranch.png', kitchen: 'img/b_kitchen.png', temple: 'img/b_temple.png'
