@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const D = DATA, T = D.tune, R = D.rarity, SL = D.seal;
+  const SK = (window.SANC && window.SANC.key) || T.saveKey;   /* 계정마다 저장칸이 따로 */
   const $ = (s, r = document) => r.querySelector(s);
   const h = (tag, a, ...kids) => {
     const e = document.createElement(tag);
@@ -26,9 +27,9 @@
     skins: {}, hidden: {}, pity: 0, pray: {stored: 0, last: Date.now()},
     plots: D.plots.map((_, i) => D.startBuild[i] ? newPlot(D.startBuild[i]) : null), muted: false, ever: {}
   });
-  const load = () => { try { const r = JSON.parse(localStorage.getItem(T.saveKey)); if (r && r.v === 3 && r.plots && r.plots.length === D.plots.length) return r; } catch (e) {} return fresh(); };
+  const load = () => { try { const r = JSON.parse(localStorage.getItem(SK)); if (r && r.v === 3 && r.plots && r.plots.length === D.plots.length) return r; } catch (e) {} return fresh(); };
   let S = load();
-  const save = () => { try { localStorage.setItem(T.saveKey, JSON.stringify(S)); } catch (e) {} };
+  const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) {} if (window.SANC) SANC.push(S); };
   const now = () => Date.now();
   const shown = Object.assign({}, S.res);
 
@@ -504,7 +505,7 @@
         btn('시간 +1시간', () => { shiftTime(3600000); toast('1시간이 지났어요'); refreshSheet(); }),
         btn('시간 +6시간', () => { shiftTime(6 * 3600000); toast('6시간이 지났어요'); refreshSheet(); }),
         btn('모든 신도 지급', () => { Object.keys(D.believers).forEach(id => { if (!S.owned[id]) S.owned[id] = {lv: 1}; }); save(); refreshSheet(); toast('전원 지급'); }),
-        btn('처음부터 다시', () => { if (confirm('저장 데이터를 지우고 처음부터 시작할까요?')) { try { localStorage.removeItem(T.saveKey); } catch (e) {} location.reload(); } }, {kind: 'dark'}))));
+        btn('처음부터 다시', () => { if (confirm('저장 데이터를 지우고 처음부터 시작할까요?')) { try { localStorage.removeItem(SK); } catch (e) {} Promise.resolve(window.SANC && SANC.wipe ? SANC.wipe() : null).then(() => location.reload(), () => location.reload()); } }, {kind: 'dark'}))));
   }
 
   /* ---------------- 짱수의 조각 · 봉인 해제 (전투) ---------------- */
@@ -727,6 +728,19 @@
     });
   }
 
+  function openAccount() {
+    openSheet('계정', () => {
+      const A = window.SANC || {}, u = A.user, wrap = h('div', {class: 'col'});
+      wrap.append(h('div', {class: 'sec'}, h('div', {class: 'nm', text: u ? u.name : '게스트'}),
+        h('div', {class: 'tt', text: u ? '생츄어리 전용 계정 · 짱수교 사이트 계정과는 별개예요' : '게스트로 플레이 중 · 이 기기의 브라우저에만 저장돼요'}),
+        u ? h('div', {class: 'tt', text: A.status || '진행 상황은 자동으로 클라우드에 저장돼요'}) : null));
+      wrap.append(h('div', {class: 'btns v'},
+        u ? btn('지금 저장', async () => { save(); if (A.flush) await A.flush(); toast('저장했어요'); refreshSheet(); }) : null,
+        btn(u ? '로그아웃' : '로그인 / 가입하기', () => { if (u && A.logout) A.logout(); else location.reload(); }, {kind: 'dark'})));
+      return wrap;
+    });
+  }
+
   /* ---------------- 입력 ---------------- */
   function onPlot(n) {
     if (moved) return; audio();
@@ -763,6 +777,7 @@
   $('#navBuildIco').innerHTML = ART.iconBuild(38); $('#navBelIco').innerHTML = ART.iconUsers(38); $('#navDrawIco').innerHTML = ART.iconDraw(38); $('#navBookIco').innerHTML = ART.iconBook(38); $('#navSealIco').innerHTML = ART.iconSeal(38);
   $('#pface').innerHTML = ART.portraitSvg(R.ashen.color, R.ashen.color2);
   $('#sheetClose').setAttribute('aria-label', '닫기');
+  { const pf = $('.profile'); $('.pname').textContent = (window.SANC && SANC.user ? SANC.user.name : '짱수교') + ' 마을'; pf.setAttribute('role', 'button'); pf.setAttribute('tabindex', '0'); pf.style.cursor = 'pointer'; press(pf, () => { audio(); openAccount(); }); }
   paintSnd(); applyCam();
 
   /* ---------------- 시작 ---------------- */
