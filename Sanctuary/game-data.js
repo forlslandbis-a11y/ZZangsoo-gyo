@@ -40,7 +40,7 @@ window.DATA = {
     test_paragon:   {name: 'test_패러곤',   title: '테스트 캐릭터', rarity: 'paragon',   spec: 'kitchen'},
     test_ascendant: {name: 'test_어센던트', title: '테스트 캐릭터', rarity: 'ascendant', spec: 'temple'},
     test_sovereign: {name: 'test_소버린',   title: '테스트 캐릭터', rarity: 'sovereign', spec: 'wheat'},
-    test_eldritch:  {name: 'test_엘드리치', title: '테스트 캐릭터', rarity: 'eldritch',  spec: 'kitchen'}
+    test_eldritch:  {name: '일곱번째 장난', title: '칠고리의 변신자', rarity: 'eldritch',  spec: 'kitchen'}   /* 저장 호환 때문에 id는 test_eldritch 그대로 */
   },
   starters: ['test_ashen'],       // 시작 신도는 애셴 등급만
   startRes: {wheat: 150, berry: 0, milk: 0, gem: 150},
