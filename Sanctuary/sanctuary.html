@@ -118,6 +118,16 @@ svg g:focus-visible{outline:none}
 .fly,.fxs,.ft{position:fixed;left:0;top:0;will-change:transform}.fxs svg,.fly svg{display:block}
 .ft{font-size:34px;color:var(--gold);-webkit-text-stroke:7px var(--navy2);paint-order:stroke fill;white-space:nowrap}
 .ring{position:fixed;left:0;top:0;border:6px solid #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px var(--gold)}
+/* 생츄어리 전용 로그인 */
+input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
+.gate{position:absolute;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 30%,#3B4E86,#0E1A33);overflow:auto}
+.gbox{width:100%;max-width:380px;padding:18px;border-radius:20px;display:flex;flex-direction:column;gap:6px}
+.gbox h1{margin:0;font-size:28px;font-weight:400;text-align:center;-webkit-text-stroke:5px var(--navy2);paint-order:stroke fill}
+.gsub{margin:0 0 6px;font-size:14px;line-height:1.45;text-align:center;opacity:.85}
+.gbox label{font-size:14px;margin-top:6px;color:var(--gold)}
+.gbox input{height:42px;padding:0 12px;border-radius:12px;border:3px solid var(--navy2);background:#0E1A33}
+.gerr{min-height:1.5em;margin:6px 0 0;font-size:14px;color:#FF9A8A}
+.glink{margin-top:8px;background:none;border:0;color:#BFE6FF;text-decoration:underline;cursor:pointer;font-size:15px;padding:8px}
 /* 봉인 해제(전투) */
 .sealb{background:radial-gradient(circle at 50% 30%,#7A4BE0,#241B5E)}
 .arena{display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:16px;background:rgba(8,16,34,.45);border:2px solid rgba(255,255,255,.12)}
@@ -135,6 +145,21 @@ svg g:focus-visible{outline:none}
 </head>
 <body>
 <div class="app">
+  <div class="gate" id="gate">
+    <div class="gbox glass">
+      <h1>짱수: 생츄어리</h1>
+      <p class="gsub">생츄어리 전용 계정이에요. 짱수교 사이트 계정과는 따로 가입해요.</p>
+      <label for="gId">아이디 (영문 소문자·숫자 3~20자)</label>
+      <input id="gId" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="gPw">비밀번호 (6자 이상)</label>
+      <input id="gPw" type="password" maxlength="40" autocomplete="current-password">
+      <label for="gNick">닉네임 (가입할 때만)</label>
+      <input id="gNick" maxlength="20" autocomplete="nickname">
+      <p class="gerr" id="gErr" role="alert"></p>
+      <div class="btns"><button class="btn gold" id="gLogin" type="button">로그인</button><button class="btn dark" id="gSignup" type="button">가입</button></div>
+      <button class="glink" id="gGuest" type="button">게스트로 시작 (이 기기에만 저장)</button>
+    </div>
+  </div>
   <div class="stage"><svg id="scene" viewBox="0 0 400 640" preserveAspectRatio="xMidYMid meet" role="group" aria-label="짱수교 마을"></svg><div class="vignette"></div></div>
   <header class="hud">
     <div class="profile glass"><div class="pface" id="pface"></div><div class="pinfo"><div class="pname">짱수교 마을</div><div class="plv">Lv.<b id="lvN">1</b><div class="xp" aria-hidden="true"><i></i></div></div></div></div>
@@ -168,9 +193,106 @@ svg g:focus-visible{outline:none}
   <div class="modal hide" id="modal"><div class="modalBody" id="modalBody"></div></div>
 </div>
 <div id="fx" aria-hidden="true"></div>
-<script src="game-data.js"></script>
-<script src="game-assets.js"></script>
-<script src="game-art.js"></script>
-<script src="game.js"></script>
+<script>
+/* 생츄어리 전용 계정 + 클라우드 저장.
+ * 짱수교 사이트와는 다른 Firebase 앱 이름(sanctuary)과 다른 이메일 꼬리(@sanctuary.…)를 써서 계정이 완전히 따로입니다. */
+(function () {
+  var firebaseConfig = {
+    apiKey: "AIzaSyBUAtfAPXZOLAuYT5SMr9WoNN6jttM0eIk",
+    authDomain: "zzangsoogyo.firebaseapp.com",
+    projectId: "zzangsoogyo",
+    storageBucket: "zzangsoogyo.firebasestorage.app",
+    messagingSenderId: "617957123057",
+    appId: "1:617957123057:web:048757af22a4ded28b1a50",
+    measurementId: "G-DBN7BS2D64"
+  };
+  var KEY = 'jjangsugyo_sanctuary_v3';
+  var SCRIPTS = ['game-data.js', 'game-assets.js', 'game-art.js', 'game.js'];
+  var S = window.SANC = {user: null, key: KEY, status: '', push: function () {}, flush: function () { return Promise.resolve(); }, logout: function () { location.reload(); }, wipe: function () { return Promise.resolve(); }};
+  var $ = function (id) { return document.getElementById(id); };
+  var fb = null, started = false, beginning = false, saveTimer = 0, dirty = null, pendingNick = '';
+  var toEmail = function (id) { return id.toLowerCase() + '@sanctuary.jjangsugyo.example'; };
+  var ID_RE = /^[a-z0-9]{3,20}$/;
+  var MSG = {
+    'auth/email-already-in-use': '이미 있는 아이디예요.',
+    'auth/weak-password': '비밀번호는 6자 이상이어야 해요.',
+    'auth/invalid-credential': '아이디 또는 비밀번호가 맞지 않아요.',
+    'auth/too-many-requests': '시도가 너무 많아요. 잠시 후 다시 해주세요.',
+    'auth/network-request-failed': '네트워크 연결을 확인해 주세요.',
+    'auth/operation-not-allowed': 'Firebase 콘솔에서 이메일/비밀번호 로그인이 꺼져 있어요.'
+  };
+  var err = function (m) { $('gErr').textContent = m || ''; };
+  var busy = function (on) { $('gLogin').disabled = on; $('gSignup').disabled = on; };
+  var LS = {get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }};
+  var parse = function (raw) { try { var o = JSON.parse(raw); return o && o.v === 3 ? o : null; } catch (e) { return null; } };
+
+  function startGame() {
+    if (started) return; started = true; $('gate').classList.add('hide');
+    SCRIPTS.forEach(function (src) { var el = document.createElement('script'); el.src = src; el.async = false; document.body.appendChild(el); });
+  }
+  function flush() {
+    clearTimeout(saveTimer);
+    if (!dirty || !S.user || !fb) return Promise.resolve();
+    var data = dirty; dirty = null;
+    return fb.F.setDoc(fb.F.doc(fb.db, 'sanctuarySaves', S.user.uid), {save: JSON.stringify(data), savedAt: data.savedAt || Date.now(), name: S.user.name})
+      .then(function () { S.status = '클라우드에 저장됨 · ' + new Date().toLocaleTimeString('ko-KR'); })
+      .catch(function (e) { S.status = '클라우드 저장에 실패했어요 (' + (e && e.code || 'error') + '). Firestore 규칙을 확인해 주세요.'; });
+  }
+  S.flush = flush;
+  S.push = function (st) { if (!S.user || !fb) return; dirty = st; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 2500); };
+  S.logout = function () { return flush().then(function () { return fb.Au.signOut(fb.auth); }).then(function () { location.reload(); }, function () { location.reload(); }); };
+  S.wipe = function () {
+    dirty = null; clearTimeout(saveTimer);
+    if (!S.user || !fb) return Promise.resolve();
+    return fb.F.deleteDoc(fb.F.doc(fb.db, 'sanctuarySaves', S.user.uid)).catch(function () {});
+  };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+
+  async function begin(user) {
+    if (started || beginning) return; beginning = true;
+    var uid = user.uid, name = pendingNick || user.displayName || String(user.email || '').split('@')[0];
+    S.user = {uid: uid, name: name}; S.key = KEY + ':' + uid;
+    var F = fb.F, cloud = null, cloudOk = true;
+    try { var snap = await F.getDoc(F.doc(fb.db, 'sanctuarySaves', uid)); if (snap.exists()) cloud = parse(snap.data().save); }
+    catch (e) { cloudOk = false; S.status = '클라우드 저장을 불러오지 못했어요 (' + (e && e.code || 'error') + '). 이 기기에는 저장돼요.'; }
+    var local = parse(LS.get(S.key)), pick = null, fromCloud = false;
+    if (cloud && (!local || (cloud.savedAt || 0) >= (local.savedAt || 0))) { pick = cloud; fromCloud = true; }
+    else if (local) pick = local;
+    else { pick = parse(LS.get(KEY)); if (pick) LS.del(KEY); }   /* 게스트로 하던 진행을 처음 한 번만 이어받음 */
+    if (pick) LS.set(S.key, JSON.stringify(pick));
+    if (pick && !fromCloud && cloudOk) { dirty = pick; flush(); }
+    if (cloudOk && !S.status) S.status = fromCloud ? '클라우드 저장을 불러왔어요' : '진행 상황은 자동으로 클라우드에 저장돼요';
+    startGame();
+  }
+
+  $('gGuest').onclick = function () { S.user = null; S.key = KEY; startGame(); };
+  $('gLogin').onclick = async function () {
+    err(); if (!fb) { err('서버에 연결하지 못했어요. 게스트로 시작할 수 있어요.'); return; }
+    var id = $('gId').value.trim().toLowerCase(), pw = $('gPw').value;
+    if (!ID_RE.test(id)) { err('아이디는 영문 소문자·숫자 3~20자로 적어주세요.'); return; }
+    busy(true); try { await fb.Au.signInWithEmailAndPassword(fb.auth, toEmail(id), pw); } catch (e) { err(MSG[e && e.code] || '로그인하지 못했어요.'); } busy(false);
+  };
+  $('gSignup').onclick = async function () {
+    err(); if (!fb) { err('서버에 연결하지 못했어요. 게스트로 시작할 수 있어요.'); return; }
+    var id = $('gId').value.trim().toLowerCase(), pw = $('gPw').value, nick = $('gNick').value.trim() || id;
+    if (!ID_RE.test(id)) { err('아이디는 영문 소문자·숫자 3~20자로 적어주세요.'); return; }
+    busy(true); pendingNick = nick;
+    try { var cred = await fb.Au.createUserWithEmailAndPassword(fb.auth, toEmail(id), pw); try { await fb.Au.updateProfile(cred.user || fb.auth.currentUser, {displayName: nick}); } catch (e) {} }
+    catch (e) { pendingNick = ''; err(MSG[e && e.code] || '가입하지 못했어요.'); }
+    busy(false);
+  };
+
+  (async function () {
+    try {
+      var imp = window.__imp || function (u) { return import(u); }, V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+      var mods = await Promise.all([imp(V + 'firebase-app.js'), imp(V + 'firebase-auth.js'), imp(V + 'firebase-firestore.js')]);
+      var app = mods[0].initializeApp(firebaseConfig, 'sanctuary');
+      fb = {auth: mods[1].getAuth(app), db: mods[2].getFirestore(app), Au: mods[1], F: mods[2]};
+      fb.Au.onAuthStateChanged(fb.auth, function (user) { if (user) begin(user); });
+    } catch (e) { fb = null; try { console.warn('[sanctuary] Firebase 불러오기 실패', e); } catch (_) {} err('서버에 연결하지 못했어요. 게스트로 시작할 수 있어요.'); }
+  })();
+})();
+</script>
 </body>
 </html>
