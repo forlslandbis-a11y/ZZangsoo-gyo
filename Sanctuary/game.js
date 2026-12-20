@@ -646,6 +646,7 @@
     return h('div', {class: 'banner sealb'}, h('div', {class: 'bt', text: done ? '모든 봉인 해제!' : '봉인 ' + k.toLocaleString() + ' / ' + SL.maxStage.toLocaleString()}),
       h('div', {class: 'bs', text: '해제 ' + S.seal.best.toLocaleString() + '단계 (' + (S.seal.best / SL.maxStage * 100).toFixed(2) + '%) · 조각 ' + Math.floor(S.seal.best / SL.boss.every).toLocaleString() + '개 회수'}));
   }
+  const unitPic = (id, r) => { const a = window.ASSETS && ASSETS.believers && ASSETS.believers[id]; return a && a.portrait ? '<img src="' + a.portrait + '" alt="" draggable="false">' : ART.portraitSvg(r.color, r.color2); };
   function arenaView() {
     const e = bt.enemy, eBar = h('i'), eTxt = h('div', {class: 'tt'}), log = h('div', {class: 'btlog'});
     const arena = h('div', {class: 'arena', id: 'btArena'},
@@ -653,7 +654,7 @@
     const row = h('div', {class: 'urow'}); btUI = {arena, eBar, eTxt, log, units: []};
     bt.units.forEach(u => {
       const bar = h('i'), txt = h('div', {class: 'tt'}), r = R[u.rarity];
-      const box = h('div', {class: 'ubox r-' + u.rarity}, h('div', {class: 'uic', html: ART.portraitSvg(r.color, r.color2)}), h('div', {class: 'nm', text: u.name}), h('div', {class: 'hpbar sm'}, bar), txt, h('div', {class: 'tt', text: '공격 ' + fmtN(u.atk)}));
+      const box = h('div', {class: 'ubox r-' + u.rarity}, h('div', {class: 'uic', html: unitPic(u.id, r)}), h('div', {class: 'nm', text: u.name}), h('div', {class: 'hpbar sm'}, bar), txt, h('div', {class: 'tt', text: '공격 ' + fmtN(u.atk)}));
       row.append(box); btUI.units.push({box, bar, txt});
     });
     arena.append(row, log); paintBattle(); return arena;
