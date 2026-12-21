@@ -9,8 +9,17 @@
 window.ASSETS = {
   believers: {
     // 마을에 서 있는 작은 전신(sprite)은 3D 변환 뒤에 추가 예정
-    test_eldritch: {portrait: 'img/seventh_prank.png'},   // 일곱번째 장난 (원본은 img/seventh_prank_restored.png)
+    c1313:         {portrait: 'img/c1313.jpg'},
+    rubiel:        {portrait: 'img/rubiel.jpg'},
+    tera:          {portrait: 'img/tera.jpg'},
+    kai:           {portrait: 'img/kai.jpg'},
+    violet:        {portrait: 'img/violet.jpg'},
+    jer:           {portrait: 'img/jer.jpg'},
+    seventh_prank: {portrait: 'img/seventh_prank.png'},   // 원본: img/hires 쪽이 아니라 img/seventh_prank_restored.png
+    ico:           {portrait: 'img/ico.jpg'},
+    yura_erin:     {portrait: 'img/yura_erin.jpg'}
   },
+
   buildings: {
     // wheat: 'img/b_wheat.png', berry: 'img/b_berry.png', ranch: 'img/b_ranch.png', kitchen: 'img/b_kitchen.png', temple: 'img/b_temple.png'
   },
