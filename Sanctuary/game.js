@@ -27,7 +27,19 @@
     skins: {}, hidden: {}, pity: 0, pray: {stored: 0, last: Date.now()},
     plots: D.plots.map((_, i) => D.startBuild[i] ? newPlot(D.startBuild[i]) : null), muted: false, ever: {}
   });
-  const load = () => { try { const r = JSON.parse(localStorage.getItem(SK)); if (r && r.v === 3 && r.plots && r.plots.length === D.plots.length) return r; } catch (e) {} return fresh(); };
+  /* 예전 id 바꾸기 + 없는 캐릭터 정리 (캐릭터 목록이 바뀌어도 저장이 깨지지 않게) */
+  const LEGACY = D.legacyIds || {};
+  function sanitize(s) {
+    s.owned = s.owned || {};
+    Object.keys(LEGACY).forEach(k => { if (s.owned[k]) { if (!s.owned[LEGACY[k]]) s.owned[LEGACY[k]] = s.owned[k]; delete s.owned[k]; } });
+    Object.keys(s.owned).forEach(id => { if (!D.believers[id]) delete s.owned[id]; });
+    if (!Object.keys(s.owned).length) D.starters.forEach(id => { s.owned[id] = {lv: 1}; });
+    const fix = id => LEGACY[id] || id;
+    s.party = (s.party || []).map(fix).filter((id, i, arr) => s.owned[id] && arr.indexOf(id) === i);
+    (s.plots || []).forEach(p => { if (p && p.worker) { p.worker = fix(p.worker); if (!s.owned[p.worker]) p.worker = null; } });
+    return s;
+  }
+  const load = () => { try { const r = JSON.parse(localStorage.getItem(SK)); if (r && r.v === 3 && r.plots && r.plots.length === D.plots.length) return sanitize(r); } catch (e) {} return fresh(); };
   let S = load();
   const save = () => { S.savedAt = Date.now(); try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) {} if (window.SANC) SANC.push(S); };
   const now = () => Date.now();
@@ -448,7 +460,7 @@
     openSheet('신도', () => {
       const wrap = h('div', {class: 'col'}), owned = Object.keys(S.owned), total = Object.keys(D.believers).length;
       wrap.append(h('p', {class: 'desc', text: '보유 ' + owned.length + ' / ' + total + ' · 쉬는 신도는 자동으로 기도해요 (시간당 결정 ' + prayRate().toFixed(1) + ')'}));
-      owned.forEach(id => { const at = where(id); wrap.append(belCard(id, {sub: at >= 0 ? B(S.plots[at].type).name + '에서 일하는 중' : templeIdx() >= 0 ? '쉬는 중 (기도)' : '쉬는 중'})); });
+      owned.forEach(id => { const at = where(id); wrap.append(belCard(id, {sub: at >= 0 ? B(S.plots[at].type).name + '에서 일하는 중' : templeIdx() >= 0 ? '쉬는 중 (기도)' : '쉬는 중', onclick: () => { sfx.pop(); openBelDetail(id, openBelievers); }})); });
       return wrap;
     });
   }
@@ -459,7 +471,7 @@
       [['bel', '신도'], ['skin', '스킨'], ['hid', '히든']].forEach(([k, t]) => tabs.append(h('button', {type: 'button', class: 'tab' + (tab === k ? ' on' : ''), onclick: () => { tab = k; refreshSheet(); }}, t)));
       wrap.append(tabs);
       const grid = h('div', {class: 'grid'});
-      if (tab === 'bel') Object.keys(D.believers).forEach(id => { const own = !!S.owned[id], b = D.believers[id]; grid.append(h('div', {class: 'gi' + (own ? '' : ' lockd') + ' r-' + b.rarity}, own ? portrait(id) : h('div', {class: 'pt', html: ART.iconLock(30)}), h('div', {class: 'nm', text: own ? b.name : '???'}), h('div', {class: 'tt', text: own ? b.title : R[b.rarity].name}))); });
+      if (tab === 'bel') Object.keys(D.believers).forEach(id => { const own = !!S.owned[id], b = D.believers[id]; grid.append(h('div', {class: 'gi' + (own ? ' tap' : ' lockd') + ' r-' + b.rarity, onclick: own ? () => { sfx.pop(); openBelDetail(id, openCodex); } : null}, own ? portrait(id) : h('div', {class: 'pt', html: ART.iconLock(30)}), h('div', {class: 'nm', text: own ? b.name : '???'}), h('div', {class: 'tt', text: own ? b.title : R[b.rarity].name}))); });
       else { const src = tab === 'skin' ? D.skins : D.hidden, bag = tab === 'skin' ? S.skins : S.hidden, folder = 'items'; Object.keys(src).forEach(id => { const own = !!bag[id], img = window.ASSETS && ASSETS.items && ASSETS.items[id]; grid.append(h('div', {class: 'gi' + (own ? '' : ' lockd')}, h('div', {class: 'pt sq', html: own ? (img ? '<img src="' + img + '" alt="">' : ART.iconGem(34)) : ART.iconLock(30)}), h('div', {class: 'nm', text: own ? src[id].name : '???'}), h('div', {class: 'tt', text: own ? src[id].desc : (tab === 'skin' ? '뽑기에서 획득' : '숨겨진 아이템')}))); }); }
       wrap.append(grid); return wrap;
     });
@@ -729,6 +741,23 @@
     });
   }
 
+  /* ---------------- 캐릭터 소개 ---------------- */
+  const SPEC_LABEL = {wheat: '밀밭', berry: '딸기 농원', milk: '목장', kitchen: '공동주방', temple: '신전'};
+  function openBelDetail(id, back) {
+    const b = D.believers[id], r = rar(id);
+    openSheet(b.name, () => {
+      const o = S.owned[id] || {lv: 1}, a = window.ASSETS && ASSETS.believers && ASSETS.believers[id], u = unitOf(id), wrap = h('div', {class: 'col'});
+      wrap.append(h('div', {class: 'detail r-' + b.rarity}, a && a.portrait ? h('img', {class: 'bigpt', src: a.portrait, alt: b.name, draggable: 'false'}) : h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)})));
+      wrap.append(h('div', {class: 'sec'},
+        h('div', {class: 'row'}, h('i', {class: 'chip rr-' + b.rarity, text: r.name}), stars(b.rarity), h('span', {class: 'lv', text: 'Lv.' + o.lv + '/' + T.maxLv})),
+        h('div', {class: 'tt', text: b.title}),
+        h('div', {class: 'tt', text: '전투 체력 ' + fmtN(u.maxHp) + ' · 공격 ' + fmtN(u.atk) + ' · 특기 ' + (SPEC_LABEL[b.spec] || '-')})));
+      [['소개', b.intro], ['일반 특성', b.trait], ['전투 특성', b.combat]].forEach(([t, v]) => { if (v) wrap.append(h('div', {class: 'sec'}, h('h4', {text: t}), h('p', {class: 'prose', text: v}))); });
+      wrap.append(h('div', {class: 'btns'}, btn('← 목록으로', () => { sfx.back(); if (back) back(); else closeSheet(); }, {kind: 'dark'})));
+      return wrap;
+    });
+  }
+
   function openAccount() {
     openSheet('계정', () => {
       const A = window.SANC || {}, u = A.user, wrap = h('div', {class: 'col'});
@@ -791,5 +820,5 @@
   requestAnimationFrame(loop);
 
   /* 테스트/교체 작업용 */
-  window.__game = {S: () => S, D, startBattle, battleRound, sealRewardOf, simulate, enemyOf, unitOf, buyBless, eatDish, openSeal, sealGrant, bt: () => bt, build, assign, harvest, startCook, offer, pull, shiftTime, tick, accrue, prayRate, prodMult, where, openBuild, openKitchen, openTemple, openGacha, openCodex, openBelievers, openPick, openFarm, closeSheet, shown};
+  window.__game = {S: () => S, D, openBelDetail, sanitize, startBattle, battleRound, sealRewardOf, simulate, enemyOf, unitOf, buyBless, eatDish, openSeal, sealGrant, bt: () => bt, build, assign, harvest, startCook, offer, pull, shiftTime, tick, accrue, prayRate, prodMult, where, openBuild, openKitchen, openTemple, openGacha, openCodex, openBelievers, openPick, openFarm, closeSheet, shown};
 })();
