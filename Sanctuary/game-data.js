@@ -32,17 +32,54 @@ window.DATA = {
   },
 
   /* spec: 이 건물에서 일하면 특기 배율. wheat/berry/milk/kitchen/temple
-   * 지금은 등급별 테스트 캐릭터 7명만 있습니다. 진짜 캐릭터는 여기에 추가하세요. */
+   * intro = 캐릭터 소개 · trait = 일반 특성 · combat = 전투 특성 (지금은 설명용 글, 능력치는 등급·레벨·가호로 정해져요)
+   * 신청서로 받은 캐릭터들입니다. 어센던트는 아직 신청이 없어서 test 캐릭터가 대신 자리를 지켜요. */
   believers: {
-    test_ashen:     {name: 'test_애셴',     title: '테스트 캐릭터', rarity: 'ashen',     spec: 'wheat'},
-    test_relic:     {name: 'test_렐릭',     title: '테스트 캐릭터', rarity: 'relic',     spec: 'berry'},
-    test_hollowed:  {name: 'test_할로우드', title: '테스트 캐릭터', rarity: 'hollowed',  spec: 'milk'},
-    test_paragon:   {name: 'test_패러곤',   title: '테스트 캐릭터', rarity: 'paragon',   spec: 'kitchen'},
+    c1313: {name: '1313', title: '일진 놀이 중인 평범한 중딩', rarity: 'ashen', spec: 'wheat',
+      intro: '일진 놀이를 하는 평범한 중딩(?)',
+      trait: '그냥 일진 놀이 하고 다니는 놈',
+      combat: '협박 아닌 협박'},
+    rubiel: {name: '루비엘', title: '전투팀의 대장', rarity: 'relic', spec: 'milk',
+      intro: '전장 고아다. 살기 위해 전장에서 싸웠고, 어느 정도 잠잠해졌을 때 도망쳤다. 도망치다 교주를 만나 성당으로 오게 되었다. 전투팀의 대장으로 학생들에게 시범을 보이는 반장 역할을 하고 있다. 친한 친구들(신뢰가 있는 애들)에게는 다정하지만, 신뢰가 별로 없는 애들은 경계하고 의심한다. 무기는 성당에서 받은 마법 지팡이. 마법을 잘 쓸 줄 몰라 지팡이 끝에 달린 보석을 날로 사용해 창처럼 쓴다. 가끔 마법도 쓰지만 1~2서클 정도밖에 안 된다.',
+      trait: '물마법 1~2서클 정도',
+      combat: '끝에 달린 보석을 날로 이용해 창으로 사용한다. 돌진해서 상대의 급소를 정확히 강타'},
+    tera: {name: '테라', title: '주인공 일행의 리더', rarity: 'hollowed', spec: 'temple',
+      intro: '짱수교에서 거둬진 아이들 중 하나이자 주인공 일행의 리더. 과거 다른 일행들과 함께 성당을 나와 모험을 떠나게 만든 장본인. 성당에서 짱수에 관한 것과 기본적인 마법들을 배워서 아주 똘똘하다. 다급하게 나오느라 잠옷 차림으로 나왔다. 마법 지팡이는 거둬질 때부터 가지고 있었다. (소문에 따르면 짱수님과 생김새가 비슷하다는 말이 떠돈다)',
+      trait: '빛의 마법',
+      combat: '빛의 마법을 사용한다. 빛의 마법 중 상위권 마법들은 잘 사용하지 못한다.'},
+    kai: {name: '카이', title: '설원의 쌍도끼', rarity: 'hollowed', spec: 'wheat',
+      intro: '과거 거의 매일 눈이 내리는 추운 지역에 살았다. 그러나 설원의 괴수가 나타나 마을을 습격했고, 어린 나이에 깊은 충격을 받았다. 누구 하나 신경 쓸 틈 없이 도망만 치다 짱수교 성당 근처까지 왔지만, 추운 지역에서만 살던 사람이라 결국 쓰러졌다. 눈을 떠 보니 성당이었고, 거기서 살게 되었다. 쌍도끼는 훈련 시간에 무기가 없어서 창고에서 가져와 지금까지 잘 쓰고 있다.',
+      trait: '평타: 도끼치기',
+      combat: '버닝처럼 도끼 딜을 넣다가 도끼로 내려치기'},
+    violet: {name: '바이올렛', title: '눈물 많은 크리스탈 엘프', rarity: 'paragon', spec: 'temple',
+      intro: '과거 정령 중 엘프였다. 인간들이 엘프의 귀를 벽에 걸어두면 신의 목소리가 들린다는 소문이 돌아 한쪽 귀를 뜯겼다. 길을 방황하다가 짱수교의 교주에게 거둬졌고, 그 뒤 테라를 만나 친해졌다. 테라와 다른 일행들과 함께 탈출해 멋진 모험을 떠났다. 과거의 일 때문에 소심하고 눈물이 많다. 전투 상황이 오면 "아니! 또 전투야?!" 하며 챙겨온 경전을 품에 껴안고 싸운다. 엘프였기에 크리스탈 마법을 다루는 학생들 중 상위권이다.',
+      trait: '정령의 마법',
+      combat: '정령 중 크리스탈 관련 마법을 사용한다. 크리스탈을 만들어 공중에서 떨어뜨리는 사격형'},
     test_ascendant: {name: 'test_어센던트', title: '테스트 캐릭터', rarity: 'ascendant', spec: 'temple'},
-    test_sovereign: {name: 'test_소버린',   title: '테스트 캐릭터', rarity: 'sovereign', spec: 'wheat'},
-    test_eldritch:  {name: '일곱번째 장난', title: '칠고리의 변신자', rarity: 'eldritch',  spec: 'kitchen'}   /* 저장 호환 때문에 id는 test_eldritch 그대로 */
+    jer: {name: '제르', title: '먹구름의 악마', rarity: 'sovereign', spec: 'berry',
+      intro: '먹구름의 악마',
+      trait: '매우 킹받는 성격. 인간 세상에 자주 놀러가 장난을 친다.',
+      combat: '권총이 무기이며, 맞춘 대상의 꿈을 마음대로 조종할 수 있다. (에임 야르렁)'},
+    seventh_prank: {name: '일곱번째 장난', title: '칠고리의 변신자', rarity: 'eldritch', spec: 'kitchen',
+      intro: '한때는 한 시간선의 루시퍼였다. (몇 안 되는 여자) 그러나 천국과의 전쟁을 해야 해서 칠죄종들과 함께 전쟁을 했고, 승리의 깃발은 당연하게도 지옥으로 이끌었다. 여유가 생긴 루시퍼는 다친 병사들을 구조하기 시작했다. 구조를 하다 한쪽 팔이 뜯긴 병사 한 명을 발견해 구하려고 했으나, 그는 변장한 엑소시스트(천사)였다. 기습을 당해 루시퍼는 한쪽 눈을 잃었다. 이 기세를 모아 천국의 병사들이 갑자기 지옥을 압도했고, 지옥이 패배하여 천국의 조건으로 루시퍼는 이 시간선을 떠나 다른 시간선의 지옥으로 몸을 옮겼다. 거기서 노숙자처럼 지내다 우연히 그곳을 놀러온 마녀한테 발견되어 거둬져 지금의 모습이 되었다.',
+      trait: '평타) 쌍낫으로 돌격',
+      combat: '필살) 꼬리에 있는 7고리는 칠죄종들의 고리이다. 고리를 부숴서 그 안에 있는 힘이 자신의 몸에 깃들게 하여 (레이디버그처럼) 변신한다. 두 가지 이상으로 합성도 가능해서 변신 종류가 매우 많다.'},
+    ico: {name: '이코', title: '피에 미친 흑마법사', rarity: 'eldritch', spec: 'kitchen',
+      intro: '인간이었다가 영업당해 흑마법사가 되었다. 인간이었을 때도 중범죄를 저지른 적이 있다. 피에 미친 사람.',
+      trait: '그냥 피를 좋아하는 사이코패스',
+      combat: '부엌칼로 상대를 뽝! 몸 재생 능력이 있으며 눈이 약점'},
+    yura_erin: {name: '유라&에린', title: '유령 토끼와 악마 고양이', rarity: 'eldritch', spec: 'milk',
+      intro: '유라는 유령+토끼로 조용하고 까칠하다. 에린은 악마+고양이로 시끄럽고 무례하다.',
+      trait: '둘이 원수임(?)',
+      combat: '유라는 정신 파괴, 하얀 악귀 & 몸 소멸 악령 소환 가능. 에린은 무엇이든 조종 가능 (한 번 쓸 때마다 살짝 어지러움)'}
   },
-  starters: ['test_ashen'],       // 시작 신도는 애셴 등급만
+  /* 예전 테스트 캐릭터 id → 지금 캐릭터 (이미 저장된 진행을 살리기 위한 이름표 바꾸기) */
+  legacyIds: {test_ashen: 'c1313', test_relic: 'rubiel', test_hollowed: 'tera', test_paragon: 'violet', test_sovereign: 'jer', test_eldritch: 'seventh_prank'},
+  /* 스토리에만 나오는 NPC (뽑기 캐릭터로 출시하지 않음) */
+  npcs: {
+    gyoju: {name: '교주', note: '짱수교의 교주들 중 한 명. 어려운 자들을 도와주고 아이들을 데려와 (보육원) 보살펴 준다. 주인공 일행은 대부분 이분에게 발견되어 거둬졌다. 스토리에만 등장.'}
+  },
+  starters: ['c1313'],            // 시작 신도는 애셴 등급만
   startRes: {wheat: 150, berry: 0, milk: 0, gem: 150},
 
   /* 건물: type = farm(생산) / kitchen / temple. 비용은 자원 */
@@ -109,7 +146,7 @@ window.DATA = {
     maxRounds: 60,                 // 이 라운드 안에 못 잡으면 패배
     unit: {hp: 100, atk: 10},      // 애셴 Lv.1 기준 능력치 (등급 power · 레벨 · 가호가 곱해짐)
     enemy: {hp: 60, atk: 6},       // 1단계 적
-    boss: {every: 10, hp: 2, atk: 1.3},   // 10단계마다 봉인수호자(체력 ×2, 공격 ×1.3)
+    boss: {every: 10, hp: 3, atk: 2},   // 10단계마다 봉인수호자(체력 ×2, 공격 ×1.3)
     review: 0.25,                  // 이미 깬 단계를 복습할 때 보상 비율
     buffStages: 10,                // 도시락 효과가 유지되는 승리 횟수
     reward: {gemBase: 3, gemPer: 0.5, bossMult: 5, resBase: 2, resPer: 0.2,
@@ -124,4 +161,5 @@ window.DATA = {
   /* 터 6칸 (칸 번호 = [열, 행]). 0번 터에 시작 밀밭 */
   plots: [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [0, 2]],
   startBuild: {0: 'wheat'}
+};
 };
