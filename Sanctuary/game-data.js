@@ -146,7 +146,7 @@ window.DATA = {
     maxRounds: 60,                 // 이 라운드 안에 못 잡으면 패배
     unit: {hp: 100, atk: 10},      // 애셴 Lv.1 기준 능력치 (등급 power · 레벨 · 가호가 곱해짐)
     enemy: {hp: 60, atk: 6},       // 1단계 적
-    boss: {every: 10, hp: 3, atk: 2},   // 10단계마다 봉인수호자(체력 ×2, 공격 ×1.3)
+    boss: {every: 10, hp: 3, atk: 2},   // 10단계마다 봉인수호자(체력 ×3, 공격 ×2)
     review: 0.25,                  // 이미 깬 단계를 복습할 때 보상 비율
     buffStages: 10,                // 도시락 효과가 유지되는 승리 횟수
     reward: {gemBase: 3, gemPer: 0.5, bossMult: 5, resBase: 2, resPer: 0.2,
@@ -161,5 +161,4 @@ window.DATA = {
   /* 터 6칸 (칸 번호 = [열, 행]). 0번 터에 시작 밀밭 */
   plots: [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [0, 2]],
   startBuild: {0: 'wheat'}
-};
 };
