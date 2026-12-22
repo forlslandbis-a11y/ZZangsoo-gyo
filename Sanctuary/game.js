@@ -337,7 +337,8 @@
   function portrait(id) {
     const a = window.ASSETS && ASSETS.believers && ASSETS.believers[id], r = rar(id);
     const w = h('div', {class: 'pt r-' + D.believers[id].rarity});
-    if (a && a.portrait) w.append(h('img', {src: a.portrait, alt: '', draggable: 'false'})); else w.innerHTML = ART.portraitSvg(r.color, r.color2);
+    const fallback = () => { w.innerHTML = ART.portraitSvg(r.color, r.color2); };
+    if (a && a.portrait) { const im = h('img', {src: a.portrait, alt: '', draggable: 'false'}); im.addEventListener('error', fallback); w.append(im); } else fallback();
     return w;
   }
   function belCard(id, {sub, right, onclick, dim} = {}) {
@@ -658,7 +659,7 @@
     return h('div', {class: 'banner sealb'}, h('div', {class: 'bt', text: done ? '모든 봉인 해제!' : '봉인 ' + k.toLocaleString() + ' / ' + SL.maxStage.toLocaleString()}),
       h('div', {class: 'bs', text: '해제 ' + S.seal.best.toLocaleString() + '단계 (' + (S.seal.best / SL.maxStage * 100).toFixed(2) + '%) · 조각 ' + Math.floor(S.seal.best / SL.boss.every).toLocaleString() + '개 회수'}));
   }
-  const unitPic = (id, r) => { const a = window.ASSETS && ASSETS.believers && ASSETS.believers[id]; return a && a.portrait ? '<img src="' + a.portrait + '" alt="" draggable="false">' : ART.portraitSvg(r.color, r.color2); };
+  const unitPic = (id, r) => { const a = window.ASSETS && ASSETS.believers && ASSETS.believers[id]; return a && a.portrait ? '<img src="' + a.portrait + '" alt="" draggable="false" onerror="this.remove()">' : ART.portraitSvg(r.color, r.color2); };
   function arenaView() {
     const e = bt.enemy, eBar = h('i'), eTxt = h('div', {class: 'tt'}), log = h('div', {class: 'btlog'});
     const arena = h('div', {class: 'arena', id: 'btArena'},
@@ -747,7 +748,7 @@
     const b = D.believers[id], r = rar(id);
     openSheet(b.name, () => {
       const o = S.owned[id] || {lv: 1}, a = window.ASSETS && ASSETS.believers && ASSETS.believers[id], u = unitOf(id), wrap = h('div', {class: 'col'});
-      wrap.append(h('div', {class: 'detail r-' + b.rarity}, a && a.portrait ? h('img', {class: 'bigpt', src: a.portrait, alt: b.name, draggable: 'false'}) : h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)})));
+      wrap.append(h('div', {class: 'detail r-' + b.rarity}, a && a.portrait ? (() => { const im = h('img', {class: 'bigpt', src: a.portrait, alt: b.name, draggable: 'false'}); im.addEventListener('error', () => { const f = h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)}); im.replaceWith(f); }); return im; })() : h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)})));
       wrap.append(h('div', {class: 'sec'},
         h('div', {class: 'row'}, h('i', {class: 'chip rr-' + b.rarity, text: r.name}), stars(b.rarity), h('span', {class: 'lv', text: 'Lv.' + o.lv + '/' + T.maxLv})),
         h('div', {class: 'tt', text: b.title}),
