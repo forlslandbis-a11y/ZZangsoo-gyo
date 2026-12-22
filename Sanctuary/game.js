@@ -24,13 +24,13 @@
   const fresh = () => ({
     v: 3, res: Object.assign({}, D.startRes), dishes: {}, seal: {best: 0, auto: false, fast: false}, bless: {atk: 0, hp: 0}, party: D.starters.slice(0, D.seal.partySize), buff: null,
     owned: Object.fromEntries(D.starters.map(id => [id, {lv: 1}])),
-    skins: {}, hidden: {}, pity: 0, pray: {stored: 0, last: Date.now()},
+    skins: {}, hidden: {}, frac: {}, pity: 0, pray: {stored: 0, last: Date.now()},
     plots: D.plots.map((_, i) => D.startBuild[i] ? newPlot(D.startBuild[i]) : null), muted: false, ever: {}
   });
   /* 예전 id 바꾸기 + 없는 캐릭터 정리 (캐릭터 목록이 바뀌어도 저장이 깨지지 않게) */
   const LEGACY = D.legacyIds || {};
   function sanitize(s) {
-    s.owned = s.owned || {};
+    s.owned = s.owned || {}; s.frac = s.frac || {};
     Object.keys(LEGACY).forEach(k => { if (s.owned[k]) { if (!s.owned[LEGACY[k]]) s.owned[LEGACY[k]] = s.owned[k]; delete s.owned[k]; } });
     Object.keys(s.owned).forEach(id => { if (!D.believers[id]) delete s.owned[id]; });
     if (!Object.keys(s.owned).length) D.starters.forEach(id => { s.owned[id] = {lv: 1}; });
@@ -545,68 +545,78 @@
     if (!S.party.length) S.party = Object.keys(S.owned).sort(strongFirst).slice(0, SL.partySize);
     return S.party;
   };
-  const nextStage = () => Math.min(SL.maxStage, S.seal.best + 1);
-
-  /* 예상 결과: 무작위 없이 평균값으로 돌려 봅니다 (적은 앞줄부터 때림) */
-  function simulate(k, ids) {
-    const us = ids.map(id => { const u = unitOf(id); u.hp = u.maxHp; return u; }), en = enemyOf(k), maxTot = us.reduce((s, u) => s + u.maxHp, 0);
-    let hp = en.maxHp;
-    for (let r = 1; r <= SL.maxRounds; r++) {
-      hp -= us.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0);
-      if (hp <= 0) return {win: true, rounds: r, left: us.reduce((s, u) => s + u.hp, 0) / maxTot};
-      const t = us.find(u => u.hp > 0); if (!t) break;
-      t.hp = Math.max(0, t.hp - en.atk);
-      if (us.every(u => u.hp <= 0)) break;
+  /* 평균값으로 돌려 본 예상 도달 단계 (체력 이어짐·회복 포함, 적은 앞줄부터 때림) */
+  function estimateReach(ids) {
+    const us = ids.map(id => { const u = unitOf(id); u.hp = u.maxHp; return u; });
+    for (let k = 1; k <= SL.maxStage; k++) {
+      const en = enemyOf(k); let hp = en.maxHp, ok = false;
+      for (let r = 1; r <= SL.maxRounds; r++) {
+        hp -= us.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0);
+        if (hp <= 0) { ok = true; break; }
+        const t = us.find(u => u.hp > 0); if (!t) break;
+        t.hp = Math.max(0, t.hp - en.atk);
+        if (us.every(u => u.hp <= 0)) break;
+      }
+      if (!ok) return k - 1;
+      us.forEach(u => { if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * SL.run.heal)); });
     }
-    return {win: false, rounds: SL.maxRounds, left: 0};
+    return SL.maxStage;
   }
 
+  /* 보상: 배율을 곱한 기대값 (소수는 S.frac에 모았다가 1이 넘으면 지급) */
   function sealRewardOf(k) {
-    const boss = isBoss(k), m = boss ? SL.reward.bossMult : 1, rw = SL.reward;
-    const res = {}; ['wheat', 'berry', 'milk'].forEach(r => { res[r] = Math.round((rw.resBase + rw.resPer * k) * m); });
-    return {gem: Math.round((rw.gemBase + rw.gemPer * k) * m), res, boss};
+    const rw = SL.reward, boss = isBoss(k), m = (boss ? rw.bossMult : 1) * SL.rewardMult;
+    return {gem: (rw.gemBase + rw.gemPer * k) * m, res: (rw.resBase + rw.resPer * k) * m, boss};
   }
+  const gainFrac = (key, x) => { S.frac = S.frac || {}; S.frac[key] = (S.frac[key] || 0) + x; const n = Math.floor(S.frac[key] + 1e-9); S.frac[key] -= n; S.res[key] += n; return n; };
   const resultLine = r => {
     if (r.kind === 'believer') { const b = D.believers[r.id]; return '🙏 ' + b.name + ' (' + R[b.rarity].name + ') ' + (r.isNew ? 'NEW!' : r.lvUp ? 'Lv.' + r.lvUp : '환급 🔮' + r.refund); }
     const src = r.kind === 'skin' ? D.skins : D.hidden; return (r.kind === 'skin' ? '🎨 스킨 · ' : '🎁 히든 · ') + src[r.id].name + (r.isNew ? ' NEW!' : ' (중복 환급 🔮' + r.refund + ')');
   };
-  function sealGrant(k, review) {
-    const rw = sealRewardOf(k), mul = review ? SL.review : 1, lines = [];
-    const gem = Math.max(1, Math.round(rw.gem * mul)); S.res.gem += gem; lines.push('🔮 결정 +' + fmtN(gem));
-    const parts = []; ['wheat', 'berry', 'milk'].forEach(r => { const a = Math.max(1, Math.round(rw.res[r] * mul)); S.res[r] += a; parts.push(D.res[r] + ' +' + fmtN(a)); }); lines.push(parts.join(' · '));
-    if (!review) {
-      if (rw.boss) lines.push('🧩 짱수의 조각 #' + (k / SL.boss.every) + ' 회수!');
-      if (k % 100 === 0) {
-        const cat = Math.random() < .5 ? 'skin' : 'hidden', src = cat === 'skin' ? D.skins : D.hidden, ids = Object.keys(src);
-        lines.push(resultLine(grantItem(cat, ids[Math.floor(Math.random() * ids.length)])));
-        const bonus = 100 + Math.round(k / 5); S.res.gem += bonus; lines.push('🔮 100단계 보너스 +' + bonus);
-      }
-      if (k % 1000 === 0 || k === SL.maxStage) {
-        const rr = k === SL.maxStage ? 'eldritch' : pickW(SL.reward.big1000), pool = Object.keys(D.believers).filter(id => D.believers[id].rarity === rr);
-        lines.push(resultLine(grantBeliever(pool[Math.floor(Math.random() * pool.length)])));
-      }
-      if (k === SL.maxStage) lines.push('✨ 짱수의 조각이 모두 모였다. 3차 휴면기가 끝난다…');
+  function sealGrant(k) {
+    const rw = sealRewardOf(k), lines = [], extra = [], got = {gem: 0, res: 0};
+    got.gem = gainFrac('gem', rw.gem);
+    const rs = ['wheat', 'berry', 'milk'].map(r => gainFrac(r, rw.res)); got.res = rs[0] + rs[1] + rs[2];
+    if (k % 100 === 0) got.gem += gainFrac('gem', (100 + Math.round(k / 5)) * SL.rewardMult);
+    if (got.gem) lines.push('🔮 결정 +' + fmtN(got.gem));
+    if (got.res) lines.push('밀 +' + rs[0] + ' · 딸기 +' + rs[1] + ' · 우유 +' + rs[2]);
+    if (!got.gem && !got.res) lines.push('보상이 작아서 소수로 모아 두었어요 (1이 되면 지급)');
+    if (rw.boss) lines.push('🧩 짱수의 조각 #' + (k / SL.boss.every) + ' 회수!');
+    if (k % 100 === 0 && Math.random() < SL.dropChance) {
+      const cat = Math.random() < .5 ? 'skin' : 'hidden', src = cat === 'skin' ? D.skins : D.hidden, ids = Object.keys(src);
+      const l = resultLine(grantItem(cat, ids[Math.floor(Math.random() * ids.length)])); lines.push(l); extra.push(l);
     }
+    if (k === SL.maxStage || (k % 1000 === 0 && Math.random() < SL.dropChance)) {
+      const rr = k === SL.maxStage ? 'eldritch' : pickW(SL.reward.big1000), pool = Object.keys(D.believers).filter(id => D.believers[id].rarity === rr);
+      const l = resultLine(grantBeliever(pool[Math.floor(Math.random() * pool.length)])); lines.push(l); extra.push(l);
+    }
+    if (k === SL.maxStage) lines.push('✨ 짱수의 조각이 모두 모였다. 3차 휴면기가 끝난다…');
     Object.keys(S.res).forEach(r => { shown[r] = S.res[r]; });
-    return lines;
+    return {lines, got, extra};
   }
 
-  let bt = null, btTimer = 0, btUI = null, sealTab = 'fight';
+  let run = null, bt = null, btTimer = 0, btUI = null, sealTab = 'fight';
   const stopBattle = () => { clearInterval(btTimer); btTimer = 0; };
-  function startBattle(review) {
-    const stage = review ? Math.max(1, S.seal.best) : nextStage(); if (!review && S.seal.best >= SL.maxStage) return false;
+  function newRun() {
     const ids = partyIds(); if (!ids.length) return false;
-    const en = enemyOf(stage); en.hp = en.maxHp;
-    bt = {stage, review: !!review, units: ids.map(id => { const u = unitOf(id); u.hp = u.maxHp; return u; }), enemy: en, round: 0, over: false, win: false, last: null, lines: []};
+    run = {stage: 1, units: ids.map(id => { const u = unitOf(id); u.hp = u.maxHp; return u; }), tot: {gem: 0, res: 0, cleared: 0, drops: []}, over: false, done: false};
+    return true;
+  }
+  function startBattle() {
+    if (!run || run.over || run.done) return false;
+    const en = enemyOf(run.stage); en.hp = en.maxHp;
+    bt = {stage: run.stage, units: run.units, enemy: en, round: 0, over: false, win: false, last: null, lines: []};
     return true;
   }
   function endBattle(win, timeout) {
     bt.over = true; bt.win = win; bt.timeout = !!timeout;
     if (win) {
-      if (!bt.review) S.seal.best = Math.max(S.seal.best, bt.stage);
-      bt.lines = sealGrant(bt.stage, bt.review);
+      S.seal.best = Math.max(S.seal.best, bt.stage);
+      const g = sealGrant(bt.stage); bt.lines = g.lines; run.tot.gem += g.got.gem; run.tot.res += g.got.res; run.tot.cleared++; run.tot.drops.push(...g.extra);
+      run.units.forEach(u => { if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * SL.run.heal)); });
       if (buffOn()) { S.buff.left--; if (S.buff.left <= 0) S.buff = null; }
-    }
+      run.stage = bt.stage + 1; if (run.stage > SL.maxStage) run.done = true;
+    } else run.over = true;
     save(); refreshHUD();
   }
   function battleRound() {
@@ -637,9 +647,8 @@
   function onBattleEnd() {
     if (bt.win) { sfx.build(); buzz(); } else sfx.nope();
     refreshSheet();
-    if (bt.win && S.seal.auto && (bt.review || S.seal.best < SL.maxStage)) {
-      const rev = bt.review;
-      setTimeout(() => { if (bt && bt.over && bt.win && S.seal.auto && cur && sealTab === 'fight' && $('#btArena')) { startBattle(rev); refreshSheet(); runBattle(); } }, S.seal.fast ? 350 : 900);
+    if (bt.win && run && !run.done && S.seal.auto) {
+      setTimeout(() => { if (run && !run.over && !run.done && bt && bt.over && bt.win && S.seal.auto && cur && sealTab === 'fight' && $('#btArena')) { startBattle(); refreshSheet(); runBattle(); } }, S.seal.fast ? 350 : 900);
     }
   }
   function eatDish(key) {
@@ -655,15 +664,15 @@
   const buffStr = b => [b.atk ? '공격 ' + pct(b.atk) : '', b.hp ? '체력 ' + pct(b.hp) : ''].filter(Boolean).join(' · ');
 
   function sealHeader() {
-    const k = nextStage(), done = S.seal.best >= SL.maxStage;
-    return h('div', {class: 'banner sealb'}, h('div', {class: 'bt', text: done ? '모든 봉인 해제!' : '봉인 ' + k.toLocaleString() + ' / ' + SL.maxStage.toLocaleString()}),
-      h('div', {class: 'bs', text: '해제 ' + S.seal.best.toLocaleString() + '단계 (' + (S.seal.best / SL.maxStage * 100).toFixed(2) + '%) · 조각 ' + Math.floor(S.seal.best / SL.boss.every).toLocaleString() + '개 회수'}));
+    const done = S.seal.best >= SL.maxStage;
+    return h('div', {class: 'banner sealb'}, h('div', {class: 'bt', text: run ? '던전 ' + Math.min(run.stage, SL.maxStage).toLocaleString() + '단계' : (done ? '모든 봉인 해제!' : '봉인의 던전')}),
+      h('div', {class: 'bs', text: '최고 기록 ' + S.seal.best.toLocaleString() + '단계 · 조각 ' + Math.floor(S.seal.best / SL.boss.every).toLocaleString() + '개' + (run ? ' · 이번 도전 ' + run.tot.cleared + '단계 클리어' : '')}));
   }
   const unitPic = (id, r) => { const a = window.ASSETS && ASSETS.believers && ASSETS.believers[id]; return a && a.portrait ? '<img src="' + a.portrait + '" alt="" draggable="false" onerror="this.remove()">' : ART.portraitSvg(r.color, r.color2); };
   function arenaView() {
     const e = bt.enemy, eBar = h('i'), eTxt = h('div', {class: 'tt'}), log = h('div', {class: 'btlog'});
     const arena = h('div', {class: 'arena', id: 'btArena'},
-      h('div', {class: 'ebox' + (e.boss ? ' boss' : '')}, h('div', {class: 'nm', text: (e.boss ? '👁 ' : '') + e.name + (bt.review ? ' (복습)' : '')}), h('div', {class: 'hpbar'}, eBar), eTxt));
+      h('div', {class: 'ebox' + (e.boss ? ' boss' : '')}, h('div', {class: 'nm', text: (e.boss ? '👁 ' : '') + e.name}), h('div', {class: 'hpbar'}, eBar), eTxt));
     const row = h('div', {class: 'urow'}); btUI = {arena, eBar, eTxt, log, units: []};
     bt.units.forEach(u => {
       const bar = h('i'), txt = h('div', {class: 'tt'}), r = R[u.rarity];
@@ -683,26 +692,37 @@
     });
     return sec;
   }
+  const fmtF = v => v >= 100 ? fmtN(Math.round(v)) : String(Math.round(v * 100) / 100);
+  const leaveRun = () => { stopBattle(); bt = null; run = null; refreshSheet(); };
+  const enterRun = () => { if (newRun() && startBattle()) { refreshSheet(); runBattle(); } else { sfx.nope(); toast('출전할 신도가 없어요'); } };
   function sealFight() {
-    const wrap = h('div', {class: 'col'}), ids = partyIds(), k = nextStage(), done = S.seal.best >= SL.maxStage;
+    const wrap = h('div', {class: 'col'}), ids = partyIds();
     wrap.append(sealHeader());
-    if (bt) {
+    if (run && bt) {
       wrap.append(arenaView());
-      if (bt.over) {
-        wrap.append(h('div', {class: 'sec ' + (bt.win ? 'win' : 'lose')}, h('div', {class: 'big', text: bt.win ? (bt.review ? '복습 승리!' : '봉인 ' + bt.stage.toLocaleString() + ' 해제!') : (bt.timeout ? '시간 초과… 패배' : '전멸… 패배')}),
-          bt.win ? bt.lines.map(l => h('div', {class: 'tt', text: l})) : h('div', {class: 'tt', text: '가호를 강화하거나 파티·도시락을 바꿔 다시 도전해 보세요.'})));
-        wrap.append(h('div', {class: 'btns'}, bt.win && !bt.review && S.seal.best < SL.maxStage ? btn('다음 봉인 도전', () => { startBattle(false); refreshSheet(); runBattle(); }) : btn('다시 도전', () => { startBattle(bt.review); refreshSheet(); runBattle(); }), btn('닫기', () => { bt = null; refreshSheet(); }, {kind: 'dark'})));
-      } else wrap.append(h('div', {class: 'btns'}, btn('전투 중단', () => { stopBattle(); bt = null; refreshSheet(); }, {kind: 'dark'})));
+      if (!bt.over) wrap.append(h('div', {class: 'btns'}, btn('던전 포기', leaveRun, {kind: 'dark'})));
+      else if (bt.win) {
+        wrap.append(h('div', {class: 'sec win'}, h('div', {class: 'big', text: '봉인 ' + bt.stage.toLocaleString() + ' 해제!'}), ...bt.lines.map(l => h('div', {class: 'tt', text: l})),
+          h('div', {class: 'tt', text: '살아있는 신도가 체력을 ' + Math.round(SL.run.heal * 100) + '% 회복했어요'})));
+        wrap.append(h('div', {class: 'btns'}, run.done ? null : btn('다음 단계 (' + run.stage.toLocaleString() + ')', () => { startBattle(); refreshSheet(); runBattle(); }), btn('던전 나가기', leaveRun, {kind: 'dark'})));
+      } else {
+        wrap.append(h('div', {class: 'sec lose'}, h('div', {class: 'big', text: bt.timeout ? '시간 초과… 던전 종료' : '전멸… 던전 종료'}),
+          h('div', {class: 'tt', text: '이번 도전: ' + run.tot.cleared.toLocaleString() + '단계 클리어 (최고 기록 ' + S.seal.best.toLocaleString() + '단계)'}),
+          h('div', {class: 'tt', text: '얻은 보상: 🔮 +' + fmtN(run.tot.gem) + ' · 재료 +' + fmtN(run.tot.res) + ' (밀·딸기·우유 각각)'}),
+          ...run.tot.drops.map(l => h('div', {class: 'tt', text: l})),
+          h('div', {class: 'tt', text: '던전은 다시 들어가면 1단계부터 시작해요. 가호를 올리거나 파티·도시락을 바꿔 보세요.'})));
+        wrap.append(h('div', {class: 'btns'}, btn('다시 입장', enterRun), btn('나가기', leaveRun, {kind: 'dark'})));
+      }
     } else {
-      const en = enemyOf(k), tot = ids.map(unitOf), hp = tot.reduce((s, u) => s + u.maxHp, 0), atk = tot.reduce((s, u) => s + u.atk, 0), sim = simulate(k, ids);
-      const verdict = sim.win ? (sim.left >= .4 ? '유리 👍' : '박빙 ⚠') : '불리 💀';
-      wrap.append(h('div', {class: 'sec'}, h('h4', {text: done ? '다음 봉인이 없습니다' : (en.boss ? '👁 ' : '') + en.name}),
-        h('div', {class: 'tt', text: '적 강도 ×' + enemyScale(k).toFixed(1) + ' (단계마다 +' + Math.round(SL.growth * 100) + '%) · 체력 ' + fmtN(en.maxHp) + ' · 공격 ' + fmtN(en.atk)}),
+      const us = ids.map(unitOf), hp = us.reduce((s, u) => s + u.maxHp, 0), atk = us.reduce((s, u) => s + u.atk, 0), reach = estimateReach(ids), rw = sealRewardOf(1), inv = Math.round(1 / SL.rewardMult), ch = Math.round(SL.dropChance * 100);
+      wrap.append(h('div', {class: 'sec'}, h('h4', {text: '봉인의 던전'}),
+        h('div', {class: 'tt', text: '들어갈 때마다 1단계부터 다시 시작해요. 체력은 다음 단계로 이어지고, 승리하면 ' + Math.round(SL.run.heal * 100) + '% 회복해요. 쓰러진 신도는 이번 도전이 끝날 때까지 돌아오지 않아요.'}),
         h('div', {class: 'tt', text: '우리 파티(' + ids.length + '명) 체력 ' + fmtN(hp) + ' · 공격/라운드 ' + fmtN(atk)}),
-        done ? null : h('div', {class: 'big', text: '예상 결과: ' + verdict})));
-      const rw = sealRewardOf(k); wrap.append(h('div', {class: 'sec'}, h('h4', {text: '클리어 보상'}), h('div', {class: 'tt', text: '🔮 ' + fmtN(rw.gem) + ' · 밀/딸기/우유 ' + fmtN(rw.res.wheat) + (rw.boss ? ' · 🧩 짱수의 조각' : '') + (k % 100 === 0 ? ' · 스킨/히든' : '') + (k % 1000 === 0 || k === SL.maxStage ? ' · 신도 확정(패러곤 이상)' : '')})));
-      wrap.append(h('div', {class: 'btns'}, btn(done ? '모두 해제함' : '봉인 해제 도전', () => { if (startBattle(false)) { refreshSheet(); runBattle(); } }, {disabled: done}),
-        S.seal.best > 0 ? btn('복습 (보상 ' + Math.round(SL.review * 100) + '%)', () => { if (startBattle(true)) { refreshSheet(); runBattle(); } }, {kind: 'dark'}) : null));
+        h('div', {class: 'big', text: '예상 도달: 약 ' + reach.toLocaleString() + '단계'})));
+      wrap.append(h('div', {class: 'sec'}, h('h4', {text: '보상 (×1/' + inv + ')'}),
+        h('div', {class: 'tt', text: '1단계 클리어: 🔮 ' + fmtF(rw.gem) + ' · 밀/딸기/우유 ' + fmtF(rw.res) + ' (소수는 모아서 지급)'}),
+        h('div', {class: 'tt', text: '보스(10단계마다) ×' + SL.reward.bossMult + ' · 100단계마다 ' + ch + '% 스킨/히든 · 1000단계마다 ' + ch + '% 신도'})));
+      wrap.append(h('div', {class: 'btns'}, btn('던전 입장', enterRun)));
     }
     wrap.append(h('div', {class: 'btns'},
       btn('자동 진행: ' + (S.seal.auto ? 'ON' : 'OFF'), () => { S.seal.auto = !S.seal.auto; save(); refreshSheet(); if (S.seal.auto && bt && bt.over && bt.win) onBattleEnd(); }, {kind: S.seal.auto ? 'gold' : 'dark', small: true}),
@@ -733,10 +753,10 @@
     return wrap;
   }
   function openSeal() {
-    stopBattle(); bt = null; sealTab = 'fight';
+    stopBattle(); bt = null; run = null; sealTab = 'fight';
     openSheet('짱수의 조각 · 봉인 해제', () => {
       const wrap = h('div', {class: 'col'}), tabs = h('div', {class: 'tabs'});
-      [['fight', '전투'], ['bless', '가호'], ['party', '파티']].forEach(([k, t]) => tabs.append(h('button', {type: 'button', class: 'tab' + (sealTab === k ? ' on' : ''), onclick: () => { if (k !== sealTab) { stopBattle(); bt = null; sealTab = k; refreshSheet(); } }}, t)));
+      [['fight', '던전'], ['bless', '가호'], ['party', '파티']].forEach(([k, t]) => tabs.append(h('button', {type: 'button', class: 'tab' + (sealTab === k ? ' on' : ''), onclick: () => { if (k !== sealTab) { stopBattle(); bt = null; run = null; sealTab = k; refreshSheet(); } }}, t)));
       wrap.append(tabs, sealTab === 'fight' ? sealFight() : sealTab === 'bless' ? sealBless() : sealParty());
       return wrap;
     });
@@ -821,5 +841,5 @@
   requestAnimationFrame(loop);
 
   /* 테스트/교체 작업용 */
-  window.__game = {S: () => S, D, openBelDetail, sanitize, startBattle, battleRound, sealRewardOf, simulate, enemyOf, unitOf, buyBless, eatDish, openSeal, sealGrant, bt: () => bt, build, assign, harvest, startCook, offer, pull, shiftTime, tick, accrue, prayRate, prodMult, where, openBuild, openKitchen, openTemple, openGacha, openCodex, openBelievers, openPick, openFarm, closeSheet, shown};
+  window.__game = {S: () => S, D, openBelDetail, sanitize, newRun, startBattle, battleRound, sealRewardOf, estimateReach, run: () => run, enemyOf, unitOf, buyBless, eatDish, openSeal, sealGrant, bt: () => bt, build, assign, harvest, startCook, offer, pull, shiftTime, tick, accrue, prayRate, prodMult, where, openBuild, openKitchen, openTemple, openGacha, openCodex, openBelievers, openPick, openFarm, closeSheet, shown};
 })();
