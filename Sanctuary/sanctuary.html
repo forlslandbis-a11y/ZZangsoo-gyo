@@ -151,6 +151,16 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 </head>
 <body>
 <div class="app">
+  <div class="gate" id="door" style="z-index:120">
+    <form class="gbox glass" id="dForm" autocomplete="off">
+      <h1>짱수: 생츄어리</h1>
+      <p class="gsub">성역의 문이 닫혀 있어요.<br>접속 암호를 입력해 주세요.</p>
+      <label for="dPw">접속 암호</label>
+      <input id="dPw" type="password" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <p class="gerr" id="dErr" role="alert"></p>
+      <div class="btns"><button class="btn gold" id="dGo" type="submit">입장</button></div>
+    </form>
+  </div>
   <div class="gate" id="gate">
     <div class="gbox glass">
       <h1>짱수: 생츄어리</h1>
@@ -200,6 +210,14 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 </div>
 <div id="fx" aria-hidden="true"></div>
 <script>
+window.addEventListener('error', function (e) {
+  var b = document.getElementById('errbar');
+  if (!b) { b = document.createElement('div'); b.id = 'errbar'; b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b00020;color:#fff;font:13px/1.5 sans-serif;padding:8px 12px;white-space:pre-wrap;user-select:text'; document.body.appendChild(b); }
+  var f = (e.filename || '').split('/').pop().split('?')[0];
+  b.textContent += '오류: ' + (e.message || '스크립트를 불러오지 못했어요') + (f ? ' (' + f + (e.lineno ? ' ' + e.lineno + '줄' : '') + ')' : '') + '\n';
+}, true);
+</script>
+<script>
 /* 생츄어리 전용 계정 + 클라우드 저장.
  * 짱수교 사이트와는 다른 Firebase 앱 이름(sanctuary)과 다른 이메일 꼬리(@sanctuary.…)를 써서 계정이 완전히 따로입니다. */
 (function () {
@@ -213,7 +231,9 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     measurementId: "G-DBN7BS2D64"
   };
   var KEY = 'jjangsugyo_sanctuary_v3';
+  var BUILD = '20261222a';   /* 파일을 고쳐 올릴 때마다 바꾸면 브라우저가 예전 파일을 쓰지 않아요 */
   var SCRIPTS = ['game-data.js', 'game-assets.js', 'game-art.js', 'game.js'];
+  var PW_HASH = 'b92188e5da94026d6a48fa4e24fd7e31c25fbbf1a252f6e1cda0da7c06cc18a8', PW_SALT = 'jjangsugyo-sanctuary:';
   var S = window.SANC = {user: null, key: KEY, status: '', push: function () {}, flush: function () { return Promise.resolve(); }, logout: function () { location.reload(); }, wipe: function () { return Promise.resolve(); }};
   var $ = function (id) { return document.getElementById(id); };
   var fb = null, started = false, beginning = false, saveTimer = 0, dirty = null, pendingNick = '';
@@ -233,8 +253,8 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   var parse = function (raw) { try { var o = JSON.parse(raw); return o && o.v === 3 ? o : null; } catch (e) { return null; } };
 
   function startGame() {
-    if (started) return; started = true; $('gate').classList.add('hide');
-    SCRIPTS.forEach(function (src) { var el = document.createElement('script'); el.src = src; el.async = false; document.body.appendChild(el); });
+    if (started || !doorOpen) return; started = true; $('gate').classList.add('hide');
+    SCRIPTS.forEach(function (src) { var el = document.createElement('script'); el.src = src + '?v=' + BUILD; el.async = false; document.body.appendChild(el); });
   }
   function flush() {
     clearTimeout(saveTimer);
@@ -255,8 +275,45 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
 
+
+  /* ---- 접속 암호 (문 앞 비밀번호) ---- */
+  function sha256hex(str) {
+    var bytes = new TextEncoder().encode(str), l = bytes.length, nb = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(nb); m.set(bytes); m[l] = 0x80;
+    var dv = new DataView(m.buffer); dv.setUint32(nb - 4, (l * 8) >>> 0); dv.setUint32(nb - 8, Math.floor(l * 8 / 4294967296));
+    var K = [], H = [], w = new Array(64), p = 2, n = 0, i, o;
+    var isPrime = function (x) { for (var d = 2; d * d <= x; d++) if (x % d === 0) return false; return true; };
+    for (; n < 64; p++) if (isPrime(p)) { K.push((Math.pow(p, 1 / 3) % 1) * 4294967296 | 0); if (n < 8) H.push((Math.pow(p, 1 / 2) % 1) * 4294967296 | 0); n++; }
+    var rr = function (x, k) { return (x >>> k) | (x << (32 - k)); };
+    for (o = 0; o < nb; o += 64) {
+      for (i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (i = 16; i < 64; i++) { var s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  }
+  var doorOpen = false, unlockResolve, unlocked = new Promise(function (res) { unlockResolve = res; });
+  function openDoor() {
+    doorOpen = true; try { sessionStorage.setItem('sanc_door', PW_HASH); } catch (e) {}
+    $('door').classList.add('hide'); unlockResolve();
+  }
+  try { if (sessionStorage.getItem('sanc_door') === PW_HASH) openDoor(); } catch (e) {}
+  $('dForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (sha256hex(PW_SALT + $('dPw').value.trim()) === PW_HASH) { $('dErr').textContent = ''; openDoor(); }
+    else { $('dErr').textContent = '암호가 맞지 않아요.'; $('dPw').select(); }
+  });
+  window.__sha = sha256hex;   // 테스트용
+  if (!doorOpen) setTimeout(function () { try { $('dPw').focus(); } catch (e) {} }, 50);
+
   async function begin(user) {
     if (started || beginning) return; beginning = true;
+    await unlocked;
     var uid = user.uid, name = pendingNick || user.displayName || String(user.email || '').split('@')[0];
     S.user = {uid: uid, name: name}; S.key = KEY + ':' + uid;
     var F = fb.F, cloud = null, cloudOk = true;
