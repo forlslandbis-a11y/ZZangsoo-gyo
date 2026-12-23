@@ -485,7 +485,7 @@
         h('div', {class: 'btns'}, btn('1회  🔮' + T.gachaCost, () => doPull(1), {disabled: S.res.gem < T.gachaCost}), btn('10회  🔮' + T.gachaCost10, () => doPull(10), {disabled: S.res.gem < T.gachaCost10})),
         h('div', {class: 'sec'}, h('h4', {text: '확률'}),
           h('div', {class: 'rates'}, '신도 ' + Math.round(D.gacha.cat.believer * 100) + '% · 스킨 ' + Math.round(D.gacha.cat.skin * 100) + '% · 히든 ' + Math.round(D.gacha.cat.hidden * 100) + '%'),
-          h('div', {class: 'rates'}, '신도 중: ' + Object.keys(D.gacha.bel).map(k => R[k].name + ' ' + (D.gacha.bel[k] * 100).toFixed(1) + '%').join(' · ')),
+          h('div', {class: 'rates'}, '신도 중: ' + Object.keys(D.gacha.bel).map(k => R[k].name + ' ' + +(D.gacha.bel[k] * 100).toFixed(2) + '%').join(' · ')),
           h('div', {class: 'rates sm', text: '신도 중복 시 레벨업(최대 Lv.' + T.maxLv + '), 최대 레벨이면 결정 환급. 결정이 부족하면 요리를 봉헌하거나 신도를 쉬게 해 기도로 모으세요.'})));
       return wrap;
     });
@@ -769,6 +769,7 @@
     openSheet(b.name, () => {
       const o = S.owned[id] || {lv: 1}, a = window.ASSETS && ASSETS.believers && ASSETS.believers[id], u = unitOf(id), wrap = h('div', {class: 'col'});
       wrap.append(h('div', {class: 'detail r-' + b.rarity}, a && a.portrait ? (() => { const im = h('img', {class: 'bigpt', src: a.portrait, alt: b.name, draggable: 'false'}); im.addEventListener('error', () => { const f = h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)}); im.replaceWith(f); }); return im; })() : h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)})));
+      if (a && a.model && window.SANC3D) SANC3D.view(wrap.firstChild, a.model);
       wrap.append(h('div', {class: 'sec'},
         h('div', {class: 'row'}, h('i', {class: 'chip rr-' + b.rarity, text: r.name}), stars(b.rarity), h('span', {class: 'lv', text: 'Lv.' + o.lv + '/' + T.maxLv})),
         h('div', {class: 'tt', text: b.title}),

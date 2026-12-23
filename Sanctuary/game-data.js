@@ -7,7 +7,7 @@ window.DATA = {
     saveKey: 'jjangsugyo_sanctuary_v3',   // 등급 체계가 바뀌어서 v3 (예전 저장은 쓰지 않음)
     gachaCost: 50,            // 1회 뽑기 결정
     gachaCost10: 450,         // 10회 뽑기 결정
-    pityHero: 40,             // 이 횟수 동안 '할로우드' 이상이 안 나오면 다음 뽑기는 할로우드 이상 확정
+    pityHero: 60,             // 이 횟수 동안 '할로우드' 이상이 안 나오면 다음 뽑기는 할로우드 이상 확정
     prayCapHours: 12,         // 패시브 기도 결정이 쌓이는 최대 시간
     festivalMult: 1,          // 축일 이벤트 배율 (나중에 날짜별로 바꾸세요)
     qualityMult: {1: 1, 2: 1.25, 3: 1.6, 4: 2.1, 5: 3},   // 요리 품질별 봉헌 결정 · 도시락 효과 배율
@@ -131,8 +131,8 @@ window.DATA = {
     h_shell: {name: '고대 생물의 조개',  desc: '바위틈에서 발견된 조개'}
   },
   gacha: {
-    cat: {believer: 0.62, skin: 0.26, hidden: 0.12},
-    bel: {ashen: 0.50, relic: 0.28, hollowed: 0.13, paragon: 0.06, ascendant: 0.022, sovereign: 0.007, eldritch: 0.001}   // 합 = 1
+    cat: {believer: 0.70, skin: 0.24, hidden: 0.06},
+    bel: {ashen: 0.70, relic: 0.22, hollowed: 0.06, paragon: 0.015, ascendant: 0.004, sovereign: 0.0009, eldritch: 0.0001}   // 합 = 1
   },
 
   /* ---------- 짱수의 조각 · 봉인 해제 (전투) ----------
@@ -147,10 +147,12 @@ window.DATA = {
     unit: {hp: 100, atk: 10},      // 애셴 Lv.1 기준 능력치 (등급 power · 레벨 · 가호가 곱해짐)
     enemy: {hp: 60, atk: 6},       // 1단계 적
     boss: {every: 10, hp: 3, atk: 2},   // 10단계마다 봉인수호자(체력 ×3, 공격 ×2)
-    review: 0.25,                  // 이미 깬 단계를 복습할 때 보상 비율
-    buffStages: 10,                // 도시락 효과가 유지되는 승리 횟수
+    rewardMult: 1 / 20,            // 던전 보상 배율
+    dropChance: 0.05,              // 100·1000단계 드롭 확률
+    run: {heal: 0.15},             // 승리할 때마다 회복 비율
+    buffStages: 25,                // 도시락 효과가 유지되는 승리 횟수
     reward: {gemBase: 3, gemPer: 0.5, bossMult: 5, resBase: 2, resPer: 0.2,
-             big1000: {paragon: .70, ascendant: .24, sovereign: .055, eldritch: .005}},   // 1000단계마다 확정 신도 (등급 확률)
+             big1000: {paragon: .85, ascendant: .13, sovereign: .019, eldritch: .001}},   // 1000단계마다 확정 신도 (등급 확률)
     /* 가호: 결정으로 올리는 영구 강화. 레벨당 효과는 eff배(복리), 비용은 costGrow배(복리)로 늘어납니다. */
     bless: {
       atk: {name: '공격의 가호', base: 30, costGrow: 1.03, eff: 1.025},

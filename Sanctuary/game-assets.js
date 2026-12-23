@@ -7,17 +7,20 @@
  * 예) believers: { laon: {portrait: 'img/laon.png', sprite: 'img/laon_s.png'} }
  * ========================================================== */
 window.ASSETS = {
+  /* 3D 캐릭터: models/<id>.glb 를 올리고 그 줄에 model을 추가하세요.
+   *   c1313: {portrait: 'img/c1313_restored.jpg', model: 'models/c1313.glb'},
+   * yaw: 정면이 안 맞을 때 돌릴 각도(도) · scale: 마을 크기 보정 (기본 1) */
   believers: {
     // 마을에 서 있는 작은 전신(sprite)은 3D 변환 뒤에 추가 예정
-    c1313:         {portrait: 'img/c1313.jpg'},
-    rubiel:        {portrait: 'img/rubiel.jpg'},
-    tera:          {portrait: 'img/tera.jpg'},
-    kai:           {portrait: 'img/kai.jpg'},
-    violet:        {portrait: 'img/violet.jpg'},
-    jer:           {portrait: 'img/jer.jpg'},
+    c1313:         {portrait: 'img/c1313_restored.jpg'},
+    rubiel:        {portrait: 'img/rubiel_restored.jpg'},
+    tera:          {portrait: 'img/tera_restored.jpg'},
+    kai:           {portrait: 'img/kai_restored.jpg'},
+    violet:        {portrait: 'img/violet_restored.jpg'},
+    jer:           {portrait: 'img/jer_restored.jpg'},
     seventh_prank: {portrait: 'img/seventh_prank.png'},   // 원본: img/hires 쪽이 아니라 img/seventh_prank_restored.png
-    ico:           {portrait: 'img/ico.jpg'},
-    yura_erin:     {portrait: 'img/yura_erin.jpg'}
+    ico:           {portrait: 'img/ico_restored.jpg'},
+    yura_erin:     {portrait: 'img/yura_erin_restored.jpg'}
   },
 
   buildings: {
