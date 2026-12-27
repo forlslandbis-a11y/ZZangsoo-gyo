@@ -31,6 +31,8 @@
   const LEGACY = D.legacyIds || {};
   function sanitize(s) {
     s.owned = s.owned || {}; s.frac = s.frac || {};
+    /* 합쳐져 있던 유라&에린 → 두 명 모두 지급 */
+    if (s.owned.yura_erin) { ['yura', 'erin'].forEach(k => { if (!s.owned[k]) s.owned[k] = Object.assign({}, s.owned.yura_erin); }); }
     Object.keys(LEGACY).forEach(k => { if (s.owned[k]) { if (!s.owned[LEGACY[k]]) s.owned[LEGACY[k]] = s.owned[k]; delete s.owned[k]; } });
     Object.keys(s.owned).forEach(id => { if (!D.believers[id]) delete s.owned[id]; });
     if (!Object.keys(s.owned).length) D.starters.forEach(id => { s.owned[id] = {lv: 1}; });
