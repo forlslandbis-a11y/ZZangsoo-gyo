@@ -7,7 +7,7 @@
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
   const lib = Promise.all([import(CDN + '/+esm'), import(CDN + '/examples/jsm/loaders/GLTFLoader.js/+esm')]);
   const cache = {};
-  const load = url => cache[url] || (cache[url] = lib.then(([, L]) => new L.GLTFLoader().loadAsync(url + '?v=' + ('20261222b'))));
+  const load = url => cache[url] || (cache[url] = lib.then(([, L]) => new L.GLTFLoader().loadAsync(url + '?v=' + ('20261227b'))));
 
   /* 모델을 발밑 (0,0,0), 키 1로 맞춰 장면에 올림 */
   function stage(T, gltf, cfg) {
@@ -16,6 +16,8 @@
     const box = new T.Box3().setFromObject(m), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
     const k = 1 / (size.y || 1);
     m.scale.setScalar(k); m.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+    /* 재질에 metallic 값이 없으면 금속(1)으로 읽혀 검게 나와서 0으로 */
+    m.traverse(o => { if (o.material) o.material.metalness = 0; });
     pivot.add(m); pivot.rotation.y = (cfg.yaw || 0) * Math.PI / 180;
     const sun = new T.DirectionalLight(0xffffff, 2); sun.position.set(2, 3, 2);
     scene.add(pivot, new T.HemisphereLight(0xffffff, 0x445066, 2), sun);
@@ -25,6 +27,7 @@
 
   /* 마을 sprite: 아이소메트릭 각도로 한 장씩 찍기 (90×150 비율) */
   async function shoot() {
+    if (list.every(a => a.sprite)) return;   // 미리 찍어 둔 그림이 있으면 모델을 안 받음
     const [T] = await lib, r = renderer(T, 270, 450);
     for (const a of list) {
       if (a.sprite) continue;
