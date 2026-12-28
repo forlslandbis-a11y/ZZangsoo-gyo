@@ -643,8 +643,18 @@
   function btStep() {
     if (!bt || bt.over) { stopBattle(); return; }
     if (!btUI || !btUI.arena.isConnected) { stopBattle(); bt = null; return; }
-    battleRound(); paintBattle();
+    battleRound(); paintBattle(); animBattle();
     if (bt.over) { stopBattle(); onBattleEnd(); }
+  }
+  /* 라운드마다 아군은 적에게 돌진, 적은 흔들리고, 맞은 신도는 붉게 번쩍 */
+  function animBattle() {
+    const ms = S.seal.fast ? 70 : 320, shake = [0, -8, 8, -4, 0].map(x => ({transform: 'translateX(' + x + 'px)'}));
+    const enemy = btUI.arena.querySelector('.ebox'); if (enemy.animate) enemy.animate(shake, {duration: ms, delay: ms / 3});
+    btUI.units.forEach((r, i) => {
+      const u = bt.units[i]; if (!r.box.animate) return;
+      if (u.hp > 0) r.box.animate([{transform: 'none'}, {transform: 'translateY(-16px) scale(1.08)'}, {transform: 'none'}], {duration: ms});
+      if (bt.last && bt.last.taken && u.name === bt.last.target) r.box.firstChild.animate([{filter: 'none'}, {filter: 'brightness(.7) sepia(1) saturate(6) hue-rotate(-40deg)'}, {filter: 'none'}], {duration: ms, delay: ms / 2});
+    });
   }
   function onBattleEnd() {
     if (bt.win) { sfx.build(); buzz(); } else sfx.nope();
