@@ -7,7 +7,7 @@
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
   const lib = Promise.all([import(CDN + '/+esm'), import(CDN + '/examples/jsm/loaders/GLTFLoader.js/+esm')]);
   const cache = {};
-  const load = url => cache[url] || (cache[url] = lib.then(([, L]) => new L.GLTFLoader().loadAsync(url + '?v=' + ('20261227b'))));
+  const load = url => cache[url] || (cache[url] = lib.then(([, L]) => new L.GLTFLoader().loadAsync(url + '?v=' + ('20261228a'))));
 
   /* 모델을 발밑 (0,0,0), 키 1로 맞춰 장면에 올림 */
   function stage(T, gltf, cfg) {
@@ -63,6 +63,7 @@
       const loop = t => {
         if (!cv.isConnected) { if (mix) mix.stopAllAction(); r.dispose(); r.forceContextLoss(); return; }
         if (mix) mix.update(Math.max(0, t - last) / 1000); last = t;
+        if (!mix) { const k = Math.sin(t / 420); s.pivot.scale.set(1 - k * 0.008, 1 + k * 0.016, 1 - k * 0.008); }   // 뼈대 없는 모델: 숨쉬기
         r.render(s.scene, cam); requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
