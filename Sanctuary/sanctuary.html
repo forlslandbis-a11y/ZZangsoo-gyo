@@ -26,6 +26,8 @@ svg g:focus-visible{outline:none}
 [id^=rd_] .bb{animation:bubble .95s ease-in-out infinite}
 @keyframes bubble{0%,100%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-8px) scale(.96,1.05)}70%{transform:translateY(0) scale(1.06,.93)}}
 .wk,.bobber{transform-box:fill-box;transform-origin:50% 100%}
+.wk,.uic img{animation:breathe 1.8s ease-in-out infinite}.uic img{transform-origin:50% 100%}.ubox.dead .uic img{animation:none}
+@keyframes breathe{50%{transform:scale(.97,1.04)}}
 .working .bobber{animation:work .62s ease-in-out infinite}
 .cheer .bobber{animation:cheer .8s ease-in-out infinite}
 @keyframes work{0%,100%{transform:translateY(0) scale(1.03,.96) rotate(-1.5deg)}50%{transform:translateY(-4px) scale(.97,1.04) rotate(1.5deg)}}
@@ -231,7 +233,7 @@ window.addEventListener('error', function (e) {
     measurementId: "G-DBN7BS2D64"
   };
   var KEY = 'jjangsugyo_sanctuary_v3';
-  var BUILD = '20261227b';   /* 파일을 고쳐 올릴 때마다 바꾸면 브라우저가 예전 파일을 쓰지 않아요 */
+  var BUILD = '20261228a';   /* 파일을 고쳐 올릴 때마다 바꾸면 브라우저가 예전 파일을 쓰지 않아요 */
   var SCRIPTS = ['game-data.js', 'game-assets.js', 'game-art.js', 'game.js', 'game-3d.js'];
   var PW_HASH = 'b92188e5da94026d6a48fa4e24fd7e31c25fbbf1a252f6e1cda0da7c06cc18a8', PW_SALT = 'jjangsugyo-sanctuary:';
   var S = window.SANC = {user: null, key: KEY, status: '', push: function () {}, flush: function () { return Promise.resolve(); }, logout: function () { location.reload(); }, wipe: function () { return Promise.resolve(); }};
