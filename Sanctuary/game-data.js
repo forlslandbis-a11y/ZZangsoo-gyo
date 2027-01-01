@@ -148,7 +148,7 @@ window.DATA = {
   },
   gacha: {
     cat: {believer: 0.70, skin: 0.24, hidden: 0.06},
-    bel: {ashen: 0.70, relic: 0.22, hollowed: 0.06, paragon: 0.015, ascendant: 0.004, sovereign: 0.0009, eldritch: 0.0001}   // 합 = 1
+    bel: {ashen: 0.60, relic: 0.22, hollowed: 0.11, paragon: 0.045, ascendant: 0.018, sovereign: 0.005, eldritch: 0.002}   // 합 = 1
   },
 
   /* ---------- 짱수의 조각 · 봉인 해제 (전투) ----------
