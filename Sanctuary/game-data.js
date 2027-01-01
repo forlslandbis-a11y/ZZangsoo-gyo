@@ -166,6 +166,12 @@ window.DATA = {
     rewardMult: 1 / 20,            // 던전 보상 배율
     dropChance: 0.05,              // 100·1000단계 드롭 확률
     run: {heal: 0.15},             // 승리할 때마다 회복 비율
+    /* 디버프: from 단계부터 걸리고, 한 단계마다 per만큼 세져서 max까지 */
+    debuff: {
+      weak:   {name: '쇠약', from: 10, per: 0.01,  max: 0.5},    // 아군 공격력 감소
+      curse:  {name: '저주', from: 20, per: 0.05,  max: 1},      // 승리 후 회복량 감소 (1 = 회복 없음)
+      poison: {name: '독안개', from: 30, per: 0.002, max: 0.08}  // 라운드마다 최대 체력의 일부 피해
+    },
     buffStages: 25,                // 도시락 효과가 유지되는 승리 횟수
     reward: {gemBase: 3, gemPer: 0.5, bossMult: 5, resBase: 2, resPer: 0.2,
              big1000: {paragon: .85, ascendant: .13, sovereign: .019, eldritch: .001}},   // 1000단계마다 확정 신도 (등급 확률)

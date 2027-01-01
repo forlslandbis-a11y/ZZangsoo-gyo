@@ -123,6 +123,8 @@
 
   const believerArt = id => {
     const a = window.ASSETS && ASSETS.believers && ASSETS.believers[id], r = rar(id);
+    /* 걷기 그림: 가로 8컷, 윗줄 = 앞(왼쪽 아래로), 아랫줄 = 뒤(오른쪽 위로) */
+    if (a && a.walk) return '<g class="pace"><g class="wk"><svg x="-45" y="-150" width="90" height="150" viewBox="0 0 135 225"><g class="walkrow"><image class="walkfr" href="' + a.walk + '" width="1080" height="450"/></g></svg></g></g>';
     if (a && a.sprite) return '<g class="wk"><image href="' + a.sprite + '" x="-45" y="-150" width="90" height="150" preserveAspectRatio="xMidYMax meet"/></g>';
     return '<g class="wk">' + ART.pawn(r.color, r.color2, D.believers[id].name.slice(0, 1)) + '</g>';
   };
@@ -153,7 +155,8 @@
     const was = !el('rd_').classList.contains('hide'); show('rd_', rd);
     if (rd) { el('ri_').innerHTML = inner(readyIcon[icon](32)); el('rn_').textContent = txt; }
     el('rd_').dataset.kind = rd ? icon : '';
-    el('w_').innerHTML = p && p.worker ? believerArt(p.worker) : '';
+    const who = p && p.worker ? p.worker : '';
+    if (el('w_').dataset.who !== who || (who && !el('w_').firstChild)) { el('w_').dataset.who = who; el('w_').innerHTML = who ? believerArt(who) : ''; }
     el('w_').classList.toggle('working', !!(p && p.worker && !(rd)));
     el('w_').classList.toggle('cheer', !!(p && p.worker && rd));
     return rd && !was;
@@ -463,7 +466,7 @@
     openSheet('신도', () => {
       const wrap = h('div', {class: 'col'}), owned = Object.keys(S.owned), total = Object.keys(D.believers).length;
       wrap.append(h('p', {class: 'desc', text: '보유 ' + owned.length + ' / ' + total + ' · 쉬는 신도는 자동으로 기도해요 (시간당 결정 ' + prayRate().toFixed(1) + ')'}));
-      owned.forEach(id => { const at = where(id); wrap.append(belCard(id, {sub: at >= 0 ? B(S.plots[at].type).name + '에서 일하는 중' : templeIdx() >= 0 ? '쉬는 중 (기도)' : '쉬는 중', onclick: () => { sfx.pop(); openBelDetail(id, openBelievers); }})); });
+      owned.forEach(id => { const at = where(id); wrap.append(belCard(id, {sub: at >= 0 ? B(S.plots[at].type).name + '에서 일하는 중' : templeIdx() >= 0 ? '쉬는 중 (기도)' : '쉬는 중', onclick: () => { sfx.pop(); openLobby(id); }})); });
       return wrap;
     });
   }
@@ -509,7 +512,9 @@
     box.append(h('h3', {text: '결과'}), grid, btn('확인', () => { m.classList.add('hide'); }, {}));
   }
   function openDebug() {
-    openSheet('시연 도구', () => h('div', {class: 'col'},
+    openSheet('설정', () => h('div', {class: 'col'},
+      h('div', {class: 'sec'}, h('h4', {text: '캐릭터 보기'}), h('div', {class: 'btns'},
+        btn(view2d ? '지금: 2D 원화 → 3D로 바꾸기' : '지금: 3D → 2D 원화로 바꾸기', () => { setView2d(!view2d); refreshSheet(); }))),
       h('p', {class: 'desc', text: '테스트용 도구예요. 정식 버전에서는 지우세요.'}),
       h('div', {class: 'btns wrapb'},
         btn('결정 +5000', () => { S.res.gem += 5000; shown.gem = S.res.gem; save(); refreshHUD(); }),
@@ -548,19 +553,35 @@
     return S.party;
   };
   /* 평균값으로 돌려 본 예상 도달 단계 (체력 이어짐·회복 포함, 적은 앞줄부터 때림) */
+  /* 단계별 디버프 세기 (0 = 없음) */
+  function debuffAt(k) {
+    const o = {};
+    Object.keys(SL.debuff).forEach(key => { const d = SL.debuff[key]; o[key] = k < d.from ? 0 : Math.min(d.max, d.per * (k - d.from + 1)); });
+    return o;
+  }
+  const healAt = k => SL.run.heal * (1 - debuffAt(k).curse);
+  const debuffText = k => {
+    const o = debuffAt(k), pct = x => +(x * 100).toFixed(1) + '%', t = [];
+    if (o.weak) t.push(SL.debuff.weak.name + ' 공격 -' + pct(o.weak));
+    if (o.curse) t.push(SL.debuff.curse.name + ' 회복 -' + pct(o.curse));
+    if (o.poison) t.push(SL.debuff.poison.name + ' 매 라운드 체력 -' + pct(o.poison));
+    return t.join(' · ');
+  };
+  function poisonTick(units, k) { const p = debuffAt(k).poison; if (p) units.forEach(u => { if (u.hp > 0) u.hp = Math.max(0, u.hp - Math.max(1, Math.round(u.maxHp * p))); }); }
   function estimateReach(ids) {
     const us = ids.map(id => { const u = unitOf(id); u.hp = u.maxHp; return u; });
     for (let k = 1; k <= SL.maxStage; k++) {
-      const en = enemyOf(k); let hp = en.maxHp, ok = false;
+      const en = enemyOf(k), weak = 1 - debuffAt(k).weak; let hp = en.maxHp, ok = false;
       for (let r = 1; r <= SL.maxRounds; r++) {
-        hp -= us.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0);
+        hp -= us.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0) * weak;
         if (hp <= 0) { ok = true; break; }
         const t = us.find(u => u.hp > 0); if (!t) break;
         t.hp = Math.max(0, t.hp - en.atk);
+        poisonTick(us, k);
         if (us.every(u => u.hp <= 0)) break;
       }
       if (!ok) return k - 1;
-      us.forEach(u => { if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * SL.run.heal)); });
+      us.forEach(u => { if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * healAt(k))); });
     }
     return SL.maxStage;
   }
@@ -615,7 +636,7 @@
     if (win) {
       S.seal.best = Math.max(S.seal.best, bt.stage);
       const g = sealGrant(bt.stage); bt.lines = g.lines; run.tot.gem += g.got.gem; run.tot.res += g.got.res; run.tot.cleared++; run.tot.drops.push(...g.extra);
-      run.units.forEach(u => { if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * SL.run.heal)); });
+      run.units.forEach(u => { if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * healAt(bt.stage))); });
       if (buffOn()) { S.buff.left--; if (S.buff.left <= 0) S.buff = null; }
       run.stage = bt.stage + 1; if (run.stage > SL.maxStage) run.done = true;
     } else run.over = true;
@@ -624,12 +645,13 @@
   function battleRound() {
     if (!bt || bt.over) return;
     bt.round++;
-    const dealt = bt.units.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0), dmg = Math.max(1, Math.round(dealt * (0.9 + Math.random() * 0.2)));
+    const dealt = bt.units.reduce((s, u) => s + (u.hp > 0 ? u.atk : 0), 0), dmg = Math.max(1, Math.round(dealt * (1 - debuffAt(bt.stage).weak) * (0.9 + Math.random() * 0.2)));
     bt.enemy.hp = Math.max(0, bt.enemy.hp - dmg); bt.last = {dmg, taken: 0, target: ''};
     if (bt.enemy.hp <= 0) { endBattle(true); return; }
     const alive = bt.units.filter(u => u.hp > 0), tgt = alive[Math.floor(Math.random() * alive.length)];
     const ed = Math.max(1, Math.round(bt.enemy.atk * (0.9 + Math.random() * 0.2)));
     tgt.hp = Math.max(0, tgt.hp - ed); bt.last.taken = ed; bt.last.target = tgt.name;
+    poisonTick(bt.units, bt.stage);
     if (bt.units.every(u => u.hp <= 0)) endBattle(false); else if (bt.round >= SL.maxRounds) endBattle(false, true);
   }
   function paintBattle() {
@@ -712,10 +734,11 @@
     wrap.append(sealHeader());
     if (run && bt) {
       wrap.append(arenaView());
+      if (debuffText(bt.stage)) wrap.append(h('div', {class: 'sec lose'}, h('div', {class: 'tt', text: '디버프 · ' + debuffText(bt.stage)})));
       if (!bt.over) wrap.append(h('div', {class: 'btns'}, btn('던전 포기', leaveRun, {kind: 'dark'})));
       else if (bt.win) {
         wrap.append(h('div', {class: 'sec win'}, h('div', {class: 'big', text: '봉인 ' + bt.stage.toLocaleString() + ' 해제!'}), ...bt.lines.map(l => h('div', {class: 'tt', text: l})),
-          h('div', {class: 'tt', text: '살아있는 신도가 체력을 ' + Math.round(SL.run.heal * 100) + '% 회복했어요'})));
+          h('div', {class: 'tt', text: healAt(bt.stage) ? '살아있는 신도가 체력을 ' + +(healAt(bt.stage) * 100).toFixed(2) + '% 회복했어요' : '저주 때문에 체력이 회복되지 않았어요'})));
         wrap.append(h('div', {class: 'btns'}, run.done ? null : btn('다음 단계 (' + run.stage.toLocaleString() + ')', () => { startBattle(); refreshSheet(); runBattle(); }), btn('던전 나가기', leaveRun, {kind: 'dark'})));
       } else {
         wrap.append(h('div', {class: 'sec lose'}, h('div', {class: 'big', text: bt.timeout ? '시간 초과… 던전 종료' : '전멸… 던전 종료'}),
@@ -730,6 +753,7 @@
       wrap.append(h('div', {class: 'sec'}, h('h4', {text: '봉인의 던전'}),
         h('div', {class: 'tt', text: '들어갈 때마다 1단계부터 다시 시작해요. 체력은 다음 단계로 이어지고, 승리하면 ' + Math.round(SL.run.heal * 100) + '% 회복해요. 쓰러진 신도는 이번 도전이 끝날 때까지 돌아오지 않아요.'}),
         h('div', {class: 'tt', text: '우리 파티(' + ids.length + '명) 체력 ' + fmtN(hp) + ' · 공격/라운드 ' + fmtN(atk)}),
+        h('div', {class: 'tt', text: '깊이 갈수록 디버프: ' + Object.values(SL.debuff).map(d => d.from + '단계부터 ' + d.name).join(', ')}),
         h('div', {class: 'big', text: '예상 도달: 약 ' + reach.toLocaleString() + '단계'})));
       wrap.append(h('div', {class: 'sec'}, h('h4', {text: '보상 (×1/' + inv + ')'}),
         h('div', {class: 'tt', text: '1단계 클리어: 🔮 ' + fmtF(rw.gem) + ' · 밀/딸기/우유 ' + fmtF(rw.res) + ' (소수는 모아서 지급)'}),
@@ -780,8 +804,9 @@
     const b = D.believers[id], r = rar(id);
     openSheet(b.name, () => {
       const o = S.owned[id] || {lv: 1}, a = window.ASSETS && ASSETS.believers && ASSETS.believers[id], u = unitOf(id), wrap = h('div', {class: 'col'});
-      wrap.append(h('div', {class: 'detail r-' + b.rarity}, a && a.portrait ? (() => { const im = h('img', {class: 'bigpt', src: a.portrait, alt: b.name, draggable: 'false'}); im.addEventListener('error', () => { const f = h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)}); im.replaceWith(f); }); return im; })() : h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)})));
-      if (a && a.model && window.SANC3D) SANC3D.view(wrap.firstChild, a.model);
+      const flat = use2d(id), pic = flat ? a.art : a && a.portrait;
+      wrap.append(h('div', {class: 'detail r-' + b.rarity}, pic ? (() => { const im = h('img', {class: 'bigpt', src: pic, alt: b.name, draggable: 'false'}); im.addEventListener('error', () => { const f = h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)}); im.replaceWith(f); }); return im; })() : h('div', {class: 'bigpt svg', html: ART.portraitSvg(r.color, r.color2)})));
+      if (!flat && a && a.model && window.SANC3D) SANC3D.view(wrap.firstChild, a.model);
       wrap.append(h('div', {class: 'sec'},
         h('div', {class: 'row'}, h('i', {class: 'chip rr-' + b.rarity, text: r.name}), stars(b.rarity), h('span', {class: 'lv', text: 'Lv.' + o.lv + '/' + T.maxLv})),
         h('div', {class: 'tt', text: b.title}),
@@ -790,6 +815,34 @@
       wrap.append(h('div', {class: 'btns'}, btn('← 목록으로', () => { sfx.back(); if (back) back(); else closeSheet(); }, {kind: 'dark'})));
       return wrap;
     });
+  }
+
+  /* ---------------- 신도 로비 / 2D·3D 보기 ---------------- */
+  const V2D = 'sanc_view2d';
+  let view2d = false; try { view2d = localStorage.getItem(V2D) === '1'; } catch (e) {}
+  const setView2d = v => { view2d = v; try { localStorage.setItem(V2D, v ? '1' : '0'); } catch (e) {} };
+  const assetOf = id => (window.ASSETS && ASSETS.believers && ASSETS.believers[id]) || {};
+  const use2d = id => !!assetOf(id).art && (view2d || !!assetOf(id).prefer2d);
+  function openLobby(id) {
+    const b = D.believers[id], a = assetOf(id), old = $('#lobby'); if (old) old.remove();
+    let flat = use2d(id);
+    const stage = h('div', {class: 'lbStage'}), story = h('div', {class: 'lbStory hide'});
+    const parts = [['소개', b.intro], ['일반 특성', b.trait], ['전투 특성', b.combat]].filter(p => p[1]);
+    (parts.length ? parts : [['서사', '아직 준비 중이에요']]).forEach(([t, v]) => story.append(h('h4', {text: t}), h('p', {class: 'prose', text: v})));
+    const paint = () => {
+      const src = flat ? a.art : a.portrait;
+      const pic = src ? h('img', {class: 'lbPic', src, alt: b.name}) : h('div', {class: 'lbPic', html: ART.portraitSvg(rar(id).color, rar(id).color2)});
+      stage.replaceChildren(pic);
+      if (!flat && a.model && window.SANC3D) SANC3D.view(stage, a.model, {idle: true});
+      mode.textContent = flat ? '3D로 보기' : '2D로 보기';
+    };
+    const mode = btn('', () => { if (!a.art) { sfx.nope(); toast('2D 원화를 준비 중이에요'); return; } flat = !flat; sfx.pop(); paint(); });
+    const box = h('div', {id: 'lobby', class: 'lobby'},
+      h('div', {class: 'lbHead'}, h('b', {text: b.name}), h('span', {text: b.title})), stage, story,
+      h('div', {class: 'btns wrapb lbBtns'}, btn('서사 보기', () => { sfx.pop(); story.classList.toggle('hide'); }), mode,
+        btn('개발중', notYet, {kind: 'dark'}), btn('개발중', notYet, {kind: 'dark'}), btn('개발중', notYet, {kind: 'dark'}),
+        btn('← 돌아가기', () => { sfx.back(); box.remove(); }, {kind: 'dark'})));
+    $('#sheetWrap').parentNode.append(box); paint(); sfx.pop();
   }
 
   function openAccount() {

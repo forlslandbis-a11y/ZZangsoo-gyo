@@ -43,3 +43,14 @@ window.ASSETS = {
     // s_gold: 'img/s_gold.png', h_snow: 'img/h_snow.png'
   }
 };
+
+/* 마을에서 걷는 그림 (루비엘은 모델이 없어서 제외) */
+Object.values(ASSETS.believers).forEach(a => { if (a.sprite) a.walk = a.sprite.replace('_sprite.png', '_walk.png'); });
+
+/* 2D 원화. 여기에 줄을 추가하면 2D 보기에 나옵니다 */
+const ART2D = {c1313: 'img/c1313_restored.jpg', tera: 'img/tera_restored.jpg', kai: 'img/kai_restored.jpg', violet: 'img/violet_restored.jpg',
+  jer: 'img/jer_restored.jpg', ico: 'img/ico_restored.jpg', seventh_prank: 'img/seventh_prank.png', rubiel: 'img/rubiel_restored.jpg',
+  yura: 'img/art_yura.jpg', erin: 'img/art_erin.jpg'};
+Object.keys(ART2D).forEach(id => { if (ASSETS.believers[id]) ASSETS.believers[id].art = ART2D[id]; });
+/* 3D가 원화와 많이 달라 로비·도감에서 2D를 먼저 보여 줄 캐릭터 (빼려면 지우세요) */
+['c1313', 'ico', 'yura'].forEach(id => { ASSETS.believers[id].prefer2d = true; });

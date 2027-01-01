@@ -28,6 +28,11 @@ svg g:focus-visible{outline:none}
 .wk,.bobber{transform-box:fill-box;transform-origin:50% 100%}
 .wk,.uic img{animation:breathe 1.8s ease-in-out infinite}.uic img{transform-origin:50% 100%}.ubox.dead .uic img{animation:none}
 @keyframes breathe{50%{transform:scale(.97,1.04)}}
+.pace{animation:pace 6s linear infinite}@keyframes pace{0%,100%{transform:translate(20px,-9px)}50%{transform:translate(-20px,9px)}}
+.walkrow{animation:walkrow 6s steps(1) infinite}@keyframes walkrow{50%{transform:translateY(-225px)}}
+.walkfr{animation:walkfr .9s steps(8) infinite}@keyframes walkfr{to{transform:translateX(-1080px)}}
+.pace .wk{animation:none}
+@media (prefers-reduced-motion:reduce){.pace,.walkrow,.walkfr{animation:none}}
 .working .bobber{animation:work .62s ease-in-out infinite}
 .cheer .bobber{animation:cheer .8s ease-in-out infinite}
 @keyframes work{0%,100%{transform:translateY(0) scale(1.03,.96) rotate(-1.5deg)}50%{transform:translateY(-4px) scale(.97,1.04) rotate(1.5deg)}}
@@ -121,6 +126,13 @@ svg g:focus-visible{outline:none}
 .ft{font-size:34px;color:var(--gold);-webkit-text-stroke:7px var(--navy2);paint-order:stroke fill;white-space:nowrap}
 .ring{position:fixed;left:0;top:0;border:6px solid #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px var(--gold)}
 /* 캐릭터 소개 */
+.lobby{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:linear-gradient(#3B4F8C,#162546 70%,#0E1830);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.lbHead{text-align:center}.lbHead b{display:block;font-size:22px}.lbHead span{opacity:.75}
+.lbStage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.lbStage canvas.bigpt{width:auto!important;height:100%!important;max-width:100%;max-height:none;background:none;border:0}
+.lbPic{max-width:100%;max-height:100%;object-fit:contain;border-radius:16px}.lbStage div.lbPic{width:180px;height:240px}
+.lbStory{max-height:34%;overflow:auto;background:rgba(10,18,40,.9);border-radius:14px;padding:4px 14px;margin:8px 0}.lbStory.hide{display:none}
+.lbBtns,.btns.wrapb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lbBtns>:last-child{grid-column:1/-1}
 .detail{display:flex;justify-content:center}
 .bigpt{display:block;width:100%;max-height:min(50vh,440px);object-fit:contain;border-radius:16px;background:#fff;border:3px solid var(--fr2,#fff)}
 .bigpt.svg{width:160px;height:210px;background:none;border:0}
@@ -233,7 +245,7 @@ window.addEventListener('error', function (e) {
     measurementId: "G-DBN7BS2D64"
   };
   var KEY = 'jjangsugyo_sanctuary_v3';
-  var BUILD = '20261228a';   /* 파일을 고쳐 올릴 때마다 바꾸면 브라우저가 예전 파일을 쓰지 않아요 */
+  var BUILD = '20270101c';   /* 파일을 고쳐 올릴 때마다 바꾸면 브라우저가 예전 파일을 쓰지 않아요 */
   var SCRIPTS = ['game-data.js', 'game-assets.js', 'game-art.js', 'game.js', 'game-3d.js'];
   var PW_HASH = 'b92188e5da94026d6a48fa4e24fd7e31c25fbbf1a252f6e1cda0da7c06cc18a8', PW_SALT = 'jjangsugyo-sanctuary:';
   var S = window.SANC = {user: null, key: KEY, status: '', push: function () {}, flush: function () { return Promise.resolve(); }, logout: function () { location.reload(); }, wipe: function () { return Promise.resolve(); }};

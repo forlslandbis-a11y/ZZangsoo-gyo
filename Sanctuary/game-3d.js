@@ -7,7 +7,7 @@
   const CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
   const lib = Promise.all([import(CDN + '/+esm'), import(CDN + '/examples/jsm/loaders/GLTFLoader.js/+esm')]);
   const cache = {};
-  const load = url => cache[url] || (cache[url] = lib.then(([, L]) => new L.GLTFLoader().loadAsync(url + '?v=' + ('20261228a'))));
+  const load = url => cache[url] || (cache[url] = lib.then(([, L]) => new L.GLTFLoader().loadAsync(url + '?v=' + ('20270101c'))));
 
   /* 모델을 발밑 (0,0,0), 키 1로 맞춰 장면에 올림 */
   function stage(T, gltf, cfg) {
@@ -47,7 +47,7 @@
   }
 
   /* 소개 화면: 드래그로 회전, 애니메이션이 있으면 첫 번째를 재생 */
-  async function view(host, url) {
+  async function view(host, url, opt) {
     try {
       const [T] = await lib, gltf = await load(url);
       if (!host.isConnected) return;
@@ -55,10 +55,16 @@
       const cv = r.domElement; cv.className = 'bigpt'; cv.style.cssText = 'width:100%;aspect-ratio:3/4;touch-action:none;cursor:grab';
       const cam = new T.PerspectiveCamera(30, 3 / 4, 0.1, 50); cam.position.set(0, 0.6, Math.max(2.3, s.wide * 2.8)); cam.lookAt(0, 0.5, 0);
       const mix = gltf.animations[0] ? new T.AnimationMixer(s.m) : null; if (mix) mix.clipAction(gltf.animations[0]).play();
-      let x = null, last = performance.now();
-      cv.onpointerdown = e => { x = e.clientX; cv.setPointerCapture(e.pointerId); };
-      cv.onpointermove = e => { if (x != null) { s.pivot.rotation.y += (e.clientX - x) * 0.01; x = e.clientX; } };
-      cv.onpointerup = cv.onpointercancel = () => { x = null; };
+      let x = null, moved = 0, n = 0, last = performance.now();
+      // 로비에서는 서 있는 동작부터
+      const idle = opt && opt.idle ? gltf.animations.findIndex(c => c.name === 'idle') : -1;
+      if (mix && idle > 0) { mix.stopAllAction(); n = idle; mix.clipAction(gltf.animations[n]).play(); }
+      // 짧게 누르면 다음 동작 (걷기 ↔ 대기)
+      const next = () => { if (!mix || gltf.animations.length < 2) return; mix.stopAllAction(); n = (n + 1) % gltf.animations.length; mix.clipAction(gltf.animations[n]).play(); };
+      cv.onpointerdown = e => { x = e.clientX; moved = 0; cv.setPointerCapture(e.pointerId); };
+      cv.onpointermove = e => { if (x != null) { moved += Math.abs(e.clientX - x); s.pivot.rotation.y += (e.clientX - x) * 0.01; x = e.clientX; } };
+      cv.onpointerup = () => { if (x != null && moved < 6) next(); x = null; };
+      cv.onpointercancel = () => { x = null; };
       host.replaceChildren(cv);
       const loop = t => {
         if (!cv.isConnected) { if (mix) mix.stopAllAction(); r.dispose(); r.forceContextLoss(); return; }
