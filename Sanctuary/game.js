@@ -530,7 +530,8 @@
 
   /* ---------------- 짱수의 조각 · 봉인 해제 (전투) ---------------- */
   const sealPow = id => R[D.believers[id].rarity].power * lvMult(id);
-  const bless = k => Math.pow(SL.bless[k].eff, S.bless[k]);
+  const bless = k => Math.min(SL.blessMax, Math.pow(SL.bless[k].eff, S.bless[k]));
+  const blessFull = k => bless(k) >= SL.blessMax;
   const blessCost = k => Math.ceil(SL.bless[k].base * Math.pow(SL.bless[k].costGrow, S.bless[k]));
   const buffOn = () => !!(S.buff && S.buff.left > 0);
   const buffM = k => 1 + (buffOn() ? (S.buff[k] || 0) : 0);
@@ -691,7 +692,7 @@
     S.dishes[key]--; if (S.dishes[key] <= 0) delete S.dishes[key]; S.buff = b; save(); return b;
   }
   function buyBless(k, n) {
-    let c = 0; while (c < n && S.res.gem >= blessCost(k)) { S.res.gem -= blessCost(k); S.bless[k]++; c++; }
+    let c = 0; while (c < n && !blessFull(k) && S.res.gem >= blessCost(k)) { S.res.gem -= blessCost(k); S.bless[k]++; c++; }
     if (c) { shown.gem = S.res.gem; save(); refreshHUD(); } return c;
   }
   const pct = v => '+' + Math.round(v * 100) + '%';
@@ -768,12 +769,12 @@
   }
   function sealBless() {
     const wrap = h('div', {class: 'col'});
-    wrap.append(h('p', {class: 'desc', text: '짱수의 결정으로 파티 전원을 영구 강화해요. 레벨이 오를수록 효과는 ×' + SL.bless.atk.eff + '배씩 복리로, 비용도 ×' + SL.bless.atk.costGrow + '배씩 늘어나요.'}));
+    wrap.append(h('p', {class: 'desc', text: '짱수의 결정으로 파티 전원을 영구 강화해요. 최대 ×' + SL.blessMax + '까지예요. 레벨이 오를수록 효과는 ×' + SL.bless.atk.eff + '배씩 복리로, 비용도 ×' + SL.bless.atk.costGrow + '배씩 늘어나요.'}));
     ['atk', 'hp'].forEach(k => {
-      const c = blessCost(k);
-      wrap.append(h('div', {class: 'sec'}, h('div', {class: 'nm', text: SL.bless[k].name + ' Lv.' + S.bless[k]}), h('div', {class: 'tt', text: '현재 ' + (k === 'atk' ? '공격' : '체력') + ' ×' + bless(k).toFixed(2) + ' → 다음 레벨 ×' + (bless(k) * SL.bless[k].eff).toFixed(2)}),
-        h('div', {class: 'btns'}, btn('+1  🔮' + fmtN(c), () => { if (buyBless(k, 1)) { sfx.coin(); refreshSheet(); } else { sfx.nope(); toast('결정이 부족해요'); } }, {disabled: S.res.gem < c}),
-          btn('+10', () => { const n = buyBless(k, 10); if (n) { sfx.coin(); toast(SL.bless[k].name + ' +' + n); refreshSheet(); } else { sfx.nope(); toast('결정이 부족해요'); } }, {kind: 'dark', disabled: S.res.gem < c}))));
+      const c = blessCost(k), full = blessFull(k);
+      wrap.append(h('div', {class: 'sec'}, h('div', {class: 'nm', text: SL.bless[k].name + ' Lv.' + S.bless[k]}), h('div', {class: 'tt', text: '현재 ' + (k === 'atk' ? '공격' : '체력') + ' ×' + bless(k).toFixed(2) + (full ? ' (최대)' : ' → 다음 레벨 ×' + (bless(k) * SL.bless[k].eff).toFixed(2))}),
+        h('div', {class: 'btns'}, btn('+1  🔮' + fmtN(c), () => { if (buyBless(k, 1)) { sfx.coin(); refreshSheet(); } else { sfx.nope(); toast('결정이 부족해요'); } }, {disabled: full || S.res.gem < c}),
+          btn('+10', () => { const n = buyBless(k, 10); if (n) { sfx.coin(); toast(SL.bless[k].name + ' +' + n); refreshSheet(); } else { sfx.nope(); toast('결정이 부족해요'); } }, {kind: 'dark', disabled: full || S.res.gem < c}))));
     });
     return wrap;
   }
