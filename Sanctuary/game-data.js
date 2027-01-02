@@ -168,17 +168,18 @@ window.DATA = {
     run: {heal: 0.15},             // 승리할 때마다 회복 비율
     /* 디버프: from 단계부터 걸리고, 한 단계마다 per만큼 세져서 max까지 */
     debuff: {
-      weak:   {name: '쇠약',   from: 50,  per: 0.0001,  max: 0.25},  // 아군 공격력 감소 (최대 25%)
-      curse:  {name: '저주',   from: 100, per: 0.0005,  max: 0.5},   // 승리 후 회복량 감소 (최대 50%)
-      poison: {name: '독안개', from: 200, per: 0.00002, max: 0.04}   // 라운드마다 최대 체력의 일부 피해 (최대 4%)
+      weak:   {name: '쇠약',   from: 50,  per: 0.001,   max: 0.25},  // 아군 공격력 감소 (최대 25%)
+      curse:  {name: '저주',   from: 100, per: 0.005,   max: 0.5},   // 승리 후 회복량 감소 (최대 50%)
+      poison: {name: '독안개', from: 200, per: 0.0002,  max: 0.04}   // 라운드마다 최대 체력의 일부 피해 (최대 4%)
     },
     buffStages: 25,                // 도시락 효과가 유지되는 승리 횟수
     reward: {gemBase: 3, gemPer: 0.5, bossMult: 5, resBase: 2, resPer: 0.2,
              big1000: {paragon: .85, ascendant: .13, sovereign: .019, eldritch: .001}},   // 1000단계마다 확정 신도 (등급 확률)
     /* 가호: 결정으로 올리는 영구 강화. 레벨당 효과는 eff배(복리), 비용은 costGrow배(복리)로 늘어납니다. */
+    blessMax: 2,                   // 가호 배율 상한 (×2)
     bless: {
-      atk: {name: '공격의 가호', base: 30, costGrow: 1.03, eff: 1.025},
-      hp:  {name: '체력의 가호', base: 30, costGrow: 1.03, eff: 1.025}
+      atk: {name: '공격의 가호', base: 100, costGrow: 1.08, eff: 1.025},
+      hp:  {name: '체력의 가호', base: 100, costGrow: 1.08, eff: 1.025}
     }
   },
 
