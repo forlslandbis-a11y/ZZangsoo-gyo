@@ -168,8 +168,6 @@ window.DATA = {
     run: {heal: 0.15},             // 승리할 때마다 회복 비율
     /* 디버프: from 단계부터 걸리고, 한 단계마다 per만큼 세져서 max까지 */
     debuff: {
-    /* 디버프: from 단계부터 걸리고, 한 단계마다 per만큼 세져서 max까지 */
-    debuff: {
       weak:   {name: '쇠약',   from: 500,  per: 0.0001,  max: 0.25},  // 아군 공격력 감소 (최대 25%)
       curse:  {name: '저주',   from: 1000, per: 0.0005,  max: 0.5},   // 승리 후 회복량 감소 (최대 50%)
       poison: {name: '독안개', from: 2000, per: 0.00002, max: 0.04}   // 라운드마다 최대 체력의 일부 피해 (최대 4%)
